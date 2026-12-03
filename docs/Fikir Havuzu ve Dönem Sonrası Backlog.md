@@ -1,0 +1,46 @@
+# Fikir Havuzu ve Dönem Sonrası Backlog
+
+Dec 3, 2026 · @Mustafa Kurt
+
+Bu doküman MVP dışında kalan, platformun kuruma değer katabilecek fikirlerini toplar; Çerçeve ve Mimari dokümanlarını **değiştirmez**. Bir fikir MVP'ye alınacaksa önce burada karar verilir, sonra ana dokümanlar güncellenir. GitHub backlog'una (6. adım) bu tablodaki "Kurum Fazı" ve "Sonraki" maddeler ayrı epic olarak aktarılacaktır.
+
+## 1. Fikirler
+
+Değer ve efor, dönem projesi motoru tamamlandı varsayımıyla kıyaslı tahmindir (Düşük / Orta / Yüksek).
+
+| # | Fikir | Neden değerli | Değer | Efor | Faz |
+| --- | --- | --- | --- | --- | --- |
+| 1 | Git diff'ten endpoint bazlı etki analizi | PR'da değişen endpoint'i kimlerin çağırdığını gösterir; servis seviyesinden çok daha isabetli | Yüksek | Orta | Kurum Fazı |
+| 2 | Bitbucket PR yorumu ve Bamboo adımı | Etki raporu geliştiricinin önüne kendiliğinden gelir; benimsenmenin en kısa yolu | Yüksek | Orta | Kurum Fazı |
+| 3 | Risk eşiği (gate) | Yüksek riskli değişiklikte uyarı veya ek onay iste | Yüksek | Düşük | Kurum Fazı |
+| 4 | Etkilenen ekiplere bildirim | Slack/Teams/e-posta ile ilgili ekiplere otomatik haber | Yüksek | Düşük | Kurum Fazı |
+| 5 | OpenAPI breaking change tespiti | Sözleşme diff'i ile etkilenen tüketicileri listeler | Yüksek | Orta | Kurum Fazı |
+| 6 | Tempo/Prometheus gerçek veri adapter'ı ve uzun gözlem penceresi | Kurum verisiyle pilot; 7-30 günlük veri nadir yolları yakalar | Yüksek | Düşük | Kurum Fazı |
+| 7 | EventHub adapter'ı | Kurumun kendi mesajlaşma altyapısının bilinmesi olmadan harita eksik kalır | Yüksek | Orta | Kurum Fazı |
+| 8 | K8s manifest ve ConfigMap taraması | Statik keşfin ikinci kaynağı; servis adlarını doğrular | Orta | Orta | Kurum Fazı |
+| 9 | Zaman boyutu: snapshot ve mimari drift | "Geçen haftaya göre hangi bağımlılık eklendi/kalktı" görünümü (PostgreSQL ile snapshot) | Orta | Orta | Sonraki |
+| 10 | `Database` düğümü ve paylaşılan veritabanı tespiti | İki servisin aynı DB'yi kullanması gizli bağımlılığın tipik örneği | Orta | Orta | Sonraki |
+| 11 | Ölü bağımlılık tespiti | Kodda var ama trace'te hiç görülmeyen çağrılar temizlik listesine düşer | Orta | Düşük | Sonraki |
+| 12 | Domain sınırı ihlali ve topluluk analizi | Domain'ler arası aşırı bağlantıyı gösterir (community detection) | Orta | Orta | Sonraki |
+| 13 | Jira entegrasyonu | Değişiklik ticket'ına etki raporu ve etkilenen ekip bağlantıları | Orta | Orta | Sonraki |
+| 14 | Grafana alarm ve hata oranı entegrasyonu | Canlı hata durumunu haritaya ve risk skoruna yansıtır | Orta | Yüksek | Sonraki |
+| 15 | Tahmin doğrulama otomasyonu | Hata enjeksiyonunda tahmin/gerçek karşılaştırmasını precision/recall olarak raporlar | Orta | Düşük | Sonraki |
+| 16 | Servis kritiklik envanteri | Tier sihirbazı ve ekip/domain verisiyle kurum için tek kritiklik kaynağı | Orta | Düşük | Sonraki |
+| 17 | OTel Demo ikinci trace kaynağı | Aletin Spring dışı dillerde çalıştığını gösterir | Düşük | Düşük | MVP bonusu |
+
+## 2. Üretim Hazırlığı (Kurum Fazı Zorunluları)
+
+Kurumda canlıya almak için fikirlerden bağımsız yapılması gerekenler:
+
+- Kimlik doğrulama ve yetkilendirme (API ve arayüz)
+- Fortify taraması ve bağımlılık güvenliği
+- Kubernetes dağıtımı (Deployment, ConfigMap, healthcheck)
+- Neo4j için kurumsal işletim kararları (lisans, yedekleme, erişim)
+- Kurum içinde yeniden yazma kararları: IP ve izin süreçleri
+
+## 3. Önerilen Sonraki Sıra
+
+1. 6 numara (gerçek veriyle pilot) ve 1 numara (endpoint bazlı diff analizi) birlikte yapılırsa platformun kurum içinde ilk kez "işe yaradığı" an oluşur.
+2. Ardından 2 ve 3 numara: PR'a rapor ve eşik. Bu, benimsenmeyi belirleyen adımdır.
+3. Sonra 4, 5 ve 7 numara: bildirim, sözleşme uyumu ve EventHub kapsamı.
+4. 9 ve sonrası, platform kullanıldıkça gelen talepler görüldükten sonra sıralanır.
