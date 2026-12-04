@@ -1,0 +1,42 @@
+services:
+  - name: channel-api
+    team: Kanallar Ekibi
+    domain: Kanallar
+    contact: "#kanallar-ekibi"
+    tier: 1
+  - name: customer
+    team: Müşteri Ekibi
+    domain: Müşteri
+    contact: "#musteri-ekibi"
+    tier: 2
+  - name: account
+    team: Hesap Ekibi
+    domain: Hesaplar
+    contact: "#hesap-ekibi"
+    tier: 1
+  - name: transfer
+    team: Ödemeler Ekibi
+    domain: Ödemeler
+    contact: "#odemeler-ekibi"
+    tier: 1
+  - name: fraud
+    team: Risk Ekibi
+    domain: Risk
+    contact: "#risk-ekibi"
+    tier: 2
+  - name: ledger
+    team: Hesap Ekibi
+    domain: Hesaplar
+    contact: "#hesap-ekibi"
+    tier: 2
+  - name: notification
+    team: İletişim Ekibi
+    domain: İletişim
+    contact: "#iletisim-ekibi"
+    tier: 3
+  - name: core-banking
+    team: Hesap Ekibi
+    domain: Hesaplar
+    contact: "#hesap-ekibi"
+    tier: 1
+    external: true
