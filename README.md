@@ -2,6 +2,26 @@
 
 Mikroservis ekosisteminde "bu servise dokunursam kimler etkilenir ve ne kadar riskli?" sorusuna cevap veren platform.
 
+## Dizin yapısı
+
+```
+platform/   backend (Java 17, Spring Boot 3.5.x): adapter, merge, graph, analysis, api
+testbed/    örnek Spring Boot servisleri ve altyapı compose dosyaları
+ui/         React uygulaması
+config/     services.yaml, dependencies.yaml, ground-truth.yaml
+docs/       referans dokümanlar
+```
+
+Java ve Spring Boot sürümleri yalnızca kökteki `pom.xml` içinde tanımlıdır.
+
+## Derleme
+
+Gereksinim: JDK 17, Maven 3.9+.
+
+```
+mvn -q verify
+```
+
 ## Dokümanlar
 
 Tüm referans dokümanlar [`docs/`](docs/) dizinindedir:
