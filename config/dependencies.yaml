@@ -1,0 +1,7 @@
+aliases:
+  account-service: account
+dependencies:
+  - from: ledger
+    to: core-banking
+    type: CALLS
+    note: "Enstrümante edilmemiş çekirdek sistem"
