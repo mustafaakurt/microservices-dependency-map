@@ -1,0 +1,22 @@
+# Maven
+target/
+
+# IDE
+.idea/
+*.iml
+.vscode/
+.settings/
+.project
+.classpath
+
+# Node
+node_modules/
+dist/
+
+# Ortam ve gizli bilgiler
+.env
+.env.*
+
+# İşletim sistemi
+.DS_Store
+Thumbs.db
