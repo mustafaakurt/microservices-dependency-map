@@ -1,0 +1,8 @@
+# testbed/Dockerfile'a özel (BuildKit, Dockerfile'ın yanındaki <ad>.dockerignore dosyasını kullanır).
+# Context depo köküdür; yalnızca derleme için gerekenler gönderilir.
+*
+!pom.xml
+!platform/pom.xml
+!testbed/pom.xml
+!testbed/*/pom.xml
+!testbed/*/src/
