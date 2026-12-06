@@ -1,10 +1,14 @@
 package com.depmap.testbed.channelapi;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 import feign.FeignException;
+import feign.Request;
+import java.nio.charset.StandardCharsets;
 import java.util.Map;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -15,7 +19,7 @@ import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 
-/** Uçların davranışı; customer ve account client'ları taklit edilir. */
+/** Uçların davranışı; customer, account ve transfer client'ları taklit edilir. */
 @SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT)
 class ChannelControllerTest {
 
@@ -27,6 +31,9 @@ class ChannelControllerTest {
 
     @MockitoBean
     private AccountClient accountClient;
+
+    @MockitoBean
+    private TransferClient transferClient;
 
     @Value("${spring.application.name}")
     private String serviceName;
@@ -56,6 +63,35 @@ class ChannelControllerTest {
 
         assertThat(response.getStatusCode()).isEqualTo(HttpStatus.OK);
         assertThat(response.getBody()).containsEntry("accountId", "A1");
+    }
+
+    @Test
+    @SuppressWarnings("rawtypes")
+    void transferRequestIsForwardedToTransferService() {
+        Map<String, Object> request = Map.of("customerId", "C1", "fromAccountId", "A1", "toAccountId", "A3",
+                "amount", 10000);
+        when(transferClient.transfer(request)).thenReturn(Map.of("status", "COMPLETED", "transferId", "T1"));
+
+        ResponseEntity<Map> response = rest.postForEntity("/api/transfers", request, Map.class);
+
+        assertThat(response.getStatusCode()).isEqualTo(HttpStatus.OK);
+        assertThat(response.getBody()).containsEntry("status", "COMPLETED");
+        verify(transferClient).transfer(request);
+    }
+
+    @Test
+    void transferRejectionKeepsStatusAndBody() {
+        Request feignRequest = Request.create(Request.HttpMethod.POST, "/transfers", Map.of(), null,
+                StandardCharsets.UTF_8, null);
+        byte[] body = "{\"status\":\"REJECTED\",\"reason\":\"CUSTOMER_BLOCKED\"}".getBytes(StandardCharsets.UTF_8);
+        when(transferClient.transfer(any())).thenThrow(
+                new FeignException.UnprocessableEntity("422", feignRequest, body, Map.of()));
+
+        ResponseEntity<String> response = rest.postForEntity("/api/transfers",
+                Map.of("customerId", "C3", "fromAccountId", "A4", "toAccountId", "A1", "amount", 10), String.class);
+
+        assertThat(response.getStatusCode()).isEqualTo(HttpStatus.UNPROCESSABLE_ENTITY);
+        assertThat(response.getBody()).contains("\"status\":\"REJECTED\"").contains("CUSTOMER_BLOCKED");
     }
 
     @Test
