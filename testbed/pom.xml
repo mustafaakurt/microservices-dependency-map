@@ -21,5 +21,7 @@
         <module>customer</module>
         <module>account</module>
         <module>channel-api</module>
+        <module>transfer</module>
+        <module>fraud</module>
     </modules>
 </project>
