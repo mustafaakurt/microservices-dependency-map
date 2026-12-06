@@ -1,0 +1,52 @@
+# Yük üreteci (B6, Locust). Altyapı ve servisler ayaktayken kaldırılır:
+#   docker compose -f testbed/docker-compose.infra.yml up -d
+#   docker compose -f testbed/docker-compose.services.yml up -d --build
+#   docker compose -f testbed/docker-compose.load.yml up -d
+# Varsayılan yük sürekli çalışır ve gizli yolu (#9, 50.000 TL üstü) tetiklemez.
+# Hız: LOAD_USERS x LOAD_THROUGHPUT_PER_USER istek/sn (varsayılan 2 x 1). Süreli koşu için LOAD_RUN_TIME=10m.
+# S3, yüksek tutarlı tek transfer:
+#   docker compose -f testbed/docker-compose.load.yml run --rm high-amount-transfer
+
+name: depmap-load
+
+x-load: &load
+  image: locustio/locust:2.48.0
+  volumes:
+    - ./load:/mnt/locust:ro
+  networks: [depmap]
+
+services:
+  load-generator:
+    <<: *load
+    container_name: depmap-load-generator
+    command: ["-f", "/mnt/locust/locustfile.py"]
+    environment:
+      LOCUST_HEADLESS: "true"
+      LOCUST_HOST: ${LOAD_TARGET_URL:-http://channel-api:8080}
+      LOCUST_USERS: ${LOAD_USERS:-2}
+      LOCUST_SPAWN_RATE: ${LOAD_USERS:-2}
+      LOCUST_RUN_TIME: ${LOAD_RUN_TIME:-}
+      # Konsolu her 2 sn'de istatistikle doldurmasın; özet koşu sonunda basılır.
+      LOCUST_ONLY_SUMMARY: "true"
+      LOAD_THROUGHPUT_PER_USER: ${LOAD_THROUGHPUT_PER_USER:-1}
+      LOAD_MIN_AMOUNT: ${LOAD_MIN_AMOUNT:-10}
+      LOAD_MAX_AMOUNT: ${LOAD_MAX_AMOUNT:-5000}
+      # transfer servisiyle aynı değişken: eşik orada değişirse koruma da ona göre çalışır.
+      LOAD_NOTIFICATION_THRESHOLD: ${TRANSFER_NOTIFICATION_THRESHOLD:-50000}
+    # Ayar hatasında (örn. eşik üstü tutar) çıkış kodu 1; yeniden başlatıp hatayı tekrarlamasın.
+    restart: "no"
+
+  high-amount-transfer:
+    <<: *load
+    profiles: [manual]
+    entrypoint: ["python", "/mnt/locust/high_amount.py"]
+    environment:
+      LOAD_TARGET_URL: ${LOAD_TARGET_URL:-http://channel-api:8080}
+      HIGH_AMOUNT: ${HIGH_AMOUNT:-100000}
+      LOAD_NOTIFICATION_THRESHOLD: ${TRANSFER_NOTIFICATION_THRESHOLD:-50000}
+
+networks:
+  # B1'in oluşturduğu ağ; altyapı compose'u önce kalkmalıdır.
+  depmap:
+    name: depmap-testbed
+    external: true
