@@ -66,4 +66,10 @@ class CustomerControllerTest {
                 .isEqualTo(HttpStatus.NOT_FOUND);
         verifyNoInteractions(accountClient);
     }
+
+    @Test
+    void chaosEndpointIsClosedOutsideDemoProfile() {
+        assertThat(rest.postForEntity("/admin/chaos", Map.of("latencyMs", 0, "errorRatePercent", 100), String.class)
+                .getStatusCode()).isEqualTo(HttpStatus.NOT_FOUND);
+    }
 }
