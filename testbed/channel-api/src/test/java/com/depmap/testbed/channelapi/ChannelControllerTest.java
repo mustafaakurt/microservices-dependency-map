@@ -101,4 +101,10 @@ class ChannelControllerTest {
         assertThat(rest.getForEntity("/api/customers/X9", String.class).getStatusCode())
                 .isEqualTo(HttpStatus.NOT_FOUND);
     }
+
+    @Test
+    void chaosEndpointIsClosedOutsideDemoProfile() {
+        assertThat(rest.postForEntity("/admin/chaos", Map.of("latencyMs", 0, "errorRatePercent", 100), String.class)
+                .getStatusCode()).isEqualTo(HttpStatus.NOT_FOUND);
+    }
 }
