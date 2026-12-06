@@ -1,0 +1,37 @@
+# Test servisleri. Önce altyapı kalkmalı (aynı ağı ve otel-collector'ı kullanır):
+#   docker compose -f testbed/docker-compose.infra.yml up -d
+#   docker compose -f testbed/docker-compose.services.yml up -d --build
+# Profil: TESTBED_PROFILE (varsayılan demo, chaos ucu açık). Başka profil için örn. TESTBED_PROFILE=default.
+
+name: depmap-services
+
+x-service: &service
+  environment:
+    SPRING_PROFILES_ACTIVE: ${TESTBED_PROFILE:-demo}
+  healthcheck:
+    test: ["CMD-SHELL", "curl -fsS http://localhost:8080/actuator/health | grep -q UP"]
+    interval: 10s
+    timeout: 5s
+    retries: 12
+    start_period: 30s
+  restart: unless-stopped
+  networks: [depmap]
+
+services:
+  example-service:
+    <<: *service
+    build:
+      context: ..
+      dockerfile: testbed/Dockerfile
+      args:
+        SERVICE: example-service
+    image: depmap/example-service:0.1.0-SNAPSHOT
+    container_name: depmap-example-service
+    ports:
+      - "${EXAMPLE_SERVICE_HOST_PORT:-8090}:8080"
+
+networks:
+  # B1'in oluşturduğu ağ; burada yaratılmaz, altyapı compose'u önce kalkmalıdır.
+  depmap:
+    name: depmap-testbed
+    external: true

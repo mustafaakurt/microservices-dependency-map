@@ -28,5 +28,6 @@
 
     <modules>
         <module>platform</module>
+        <module>testbed</module>
     </modules>
 </project>
