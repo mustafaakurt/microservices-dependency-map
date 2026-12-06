@@ -121,15 +121,17 @@ class TransferControllerTest {
 
     @Test
     @SuppressWarnings("rawtypes")
-    void insufficientFundsIsRejectedWithoutNotification() {
+    void highAmountReachesNotificationEvenAboveDemoBalance() {
+        // Demo bakiyeleri 50.000 TL altında; S3 senaryosu (100.000 TL) bakiye yüzünden kesilmemeli.
         when(accountClient.balance("A1")).thenReturn(
-                new AccountClient.AccountBalance("A1", "C1", new BigDecimal("500.00"), "TRY"));
+                new AccountClient.AccountBalance("A1", "C1", new BigDecimal("15000.00"), "TRY"));
 
         ResponseEntity<Map> response = post("100000");
 
-        assertThat(response.getStatusCode()).isEqualTo(HttpStatus.UNPROCESSABLE_ENTITY);
-        assertThat(response.getBody()).containsEntry("status", "INSUFFICIENT_FUNDS");
-        verifyNoInteractions(notificationClient);
+        assertThat(response.getStatusCode()).isEqualTo(HttpStatus.OK);
+        assertThat(response.getBody()).containsEntry("status", "COMPLETED");
+        verify(accountClient).balance("A1");
+        verify(notificationClient).notify(any());
     }
 
     @Test

@@ -20,7 +20,7 @@ import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
 
 /**
- * Transfer akışı: fraud kontrolü (#5), bakiye kontrolü (#4), eşik üstü tutarda bildirim (#9).
+ * Transfer akışı: fraud kontrolü (#5), bakiye sorgusu (#4), eşik üstü tutarda bildirim (#9).
  * Bakiye gerçekte değiştirilmez; amaç iş mantığı değil, servisler arası çağrının trace'te görünmesi.
  */
 @RestController
@@ -63,11 +63,9 @@ public class TransferController {
             return ResponseEntity.unprocessableEntity().body(new TransferRejection("REJECTED", decision.reason()));
         }
 
+        // Bakiye yetersizliği bilerek reddedilmez: account'taki demo bakiyeleri 50.000 TL'nin altında; ret olsaydı
+        // S3'ün yüksek tutarlı transferi notification'a hiç ulaşamazdı. Çağrının amacı #4'ün trace'te görünmesi.
         AccountClient.AccountBalance from = accountClient.balance(request.fromAccountId());
-        if (from.balance().compareTo(request.amount()) < 0) {
-            return ResponseEntity.unprocessableEntity()
-                    .body(new TransferRejection("INSUFFICIENT_FUNDS", "Yetersiz bakiye"));
-        }
 
         String transferId = UUID.randomUUID().toString();
         // "Üzeri" kuralı: eşiğe eşit tutar bildirim üretmez (Test Ortamı S3).
