@@ -6,6 +6,7 @@ import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Positive;
 import java.math.BigDecimal;
+import java.time.Instant;
 import java.util.Map;
 import java.util.UUID;
 import org.slf4j.Logger;
@@ -20,7 +21,8 @@ import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
 
 /**
- * Transfer akışı: fraud kontrolü (#5), bakiye sorgusu (#4), eşik üstü tutarda bildirim (#9).
+ * Transfer akışı: fraud kontrolü (#5), bakiye sorgusu (#4), eşik üstü tutarda bildirim (#9), tamamlanınca
+ * transfer.completed olayı (#10).
  * Bakiye gerçekte değiştirilmez; amaç iş mantığı değil, servisler arası çağrının trace'te görünmesi.
  */
 @RestController
@@ -45,14 +47,16 @@ public class TransferController {
     private final AccountClient accountClient;
     private final NotificationClient notificationClient;
     private final BigDecimal notificationThreshold;
+    private final TransferCompletedPublisher completedPublisher;
 
     public TransferController(FraudClient fraudClient, AccountClient accountClient,
-            NotificationClient notificationClient,
+            NotificationClient notificationClient, TransferCompletedPublisher completedPublisher,
             @Value("${transfer.notification-threshold}") BigDecimal notificationThreshold) {
         this.fraudClient = fraudClient;
         this.accountClient = accountClient;
         this.notificationClient = notificationClient;
         this.notificationThreshold = notificationThreshold;
+        this.completedPublisher = completedPublisher;
     }
 
     @PostMapping("/transfers")
@@ -73,6 +77,9 @@ public class TransferController {
         if (highAmount) {
             notifyHighAmount(transferId, request);
         }
+        completedPublisher.publish(new TransferCompletedPublisher.TransferCompleted(transferId,
+                request.customerId(), request.fromAccountId(), request.toAccountId(), request.amount(),
+                from.currency(), Instant.now()));
         return ResponseEntity.ok(new TransferResult(transferId, "COMPLETED", request.fromAccountId(),
                 request.toAccountId(), request.amount(), from.currency(), highAmount));
     }

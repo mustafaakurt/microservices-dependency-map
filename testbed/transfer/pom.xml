@@ -13,7 +13,7 @@
     <artifactId>transfer</artifactId>
     <packaging>jar</packaging>
     <name>transfer</name>
-    <description>Transfer akışı; fraud, account (alias account-service) ve yüksek tutarda notification'ı çağırır (ground truth #4, #5, #9)</description>
+    <description>Transfer akışı; fraud, account (alias account-service) ve yüksek tutarda notification'ı çağırır (ground truth #4, #5, #9); tamamlanan transferi transfer.completed topic'ine yazar (#10)</description>
 
     <dependencies>
         <dependency>
@@ -26,8 +26,17 @@
             <artifactId>spring-cloud-starter-openfeign</artifactId>
         </dependency>
         <dependency>
+            <groupId>org.springframework.kafka</groupId>
+            <artifactId>spring-kafka</artifactId>
+        </dependency>
+        <dependency>
             <groupId>org.springframework.boot</groupId>
             <artifactId>spring-boot-starter-test</artifactId>
+            <scope>test</scope>
+        </dependency>
+        <dependency>
+            <groupId>org.springframework.kafka</groupId>
+            <artifactId>spring-kafka-test</artifactId>
             <scope>test</scope>
         </dependency>
     </dependencies>
