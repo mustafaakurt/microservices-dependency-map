@@ -1,0 +1,30 @@
+# Docker'da SPRING_APPLICATION_NAME ortam değişkeni bu değeri ezer; Dockerfile aynı değeri
+# OTEL_SERVICE_NAME'e de verir, böylece servis adı ile OTel service.name ayrışamaz.
+spring:
+  application:
+    name: transfer
+  cloud:
+    openfeign:
+      client:
+        config:
+          # Tüm client'lar için; notification henüz yokken (B5 öncesi) veya yavaşken transfer uzun süre beklemesin.
+          default:
+            connect-timeout: ${FEIGN_CONNECT_TIMEOUT_MS:2000}
+            read-timeout: ${FEIGN_READ_TIMEOUT_MS:5000}
+
+# Yerel varsayılan portlar çakışmasın diye servis başına farklıdır; container'da SERVER_PORT=8080.
+server:
+  port: ${SERVER_PORT:8084}
+
+# Statik tarayıcı Feign adreslerini buradan okur (Test Ortamı dokümanı bölüm 6).
+clients:
+  account:
+    url: ${ACCOUNT_URL:http://localhost:8083}
+  fraud:
+    url: ${FRAUD_URL:http://localhost:8085}
+  notification:
+    url: ${NOTIFICATION_URL:http://localhost:8086}
+
+transfer:
+  # Bu tutarın (TL) üzerindeki transferde notification çağrılır (S3, gizli bağımlılık #9).
+  notification-threshold: ${TRANSFER_NOTIFICATION_THRESHOLD:50000}
