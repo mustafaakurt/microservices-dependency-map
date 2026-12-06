@@ -16,6 +16,7 @@ import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.test.context.DynamicPropertyRegistry;
 import org.springframework.test.context.DynamicPropertySource;
+import org.springframework.test.context.bean.override.mockito.MockitoBean;
 
 /**
  * Feign read timeout'u yml'deki ${FEIGN_READ_TIMEOUT_MS} yer tutucusundan gelir. Yavaş notification
@@ -54,6 +55,10 @@ class NotificationTimeoutTest {
 
     @Autowired
     private TestRestTemplate rest;
+
+    // Kafka zinciri bu testin konusu değil; gerçek yayıncı yerel Kafka'yı beklemesin.
+    @MockitoBean
+    private TransferCompletedPublisher completedPublisher;
 
     @Test
     @SuppressWarnings("rawtypes")

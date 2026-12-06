@@ -15,6 +15,7 @@ import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.test.context.DynamicPropertyRegistry;
 import org.springframework.test.context.DynamicPropertySource;
+import org.springframework.test.context.bean.override.mockito.MockitoBean;
 
 /**
  * Gerçek Feign istekleri clients.*.url adreslerine gider (adres yml'dan okunur). Üç adres ayrı stub'dır;
@@ -47,6 +48,10 @@ class TransferFeignClientTest {
 
     @Autowired
     private TestRestTemplate rest;
+
+    // Kafka zinciri bu testin konusu değil; gerçek yayıncı yerel Kafka'yı beklemesin.
+    @MockitoBean
+    private TransferCompletedPublisher completedPublisher;
 
     @BeforeEach
     void clear() {

@@ -43,8 +43,14 @@ class TransferControllerTest {
     @MockitoBean
     private NotificationClient notificationClient;
 
+    @MockitoBean
+    private TransferCompletedPublisher completedPublisher;
+
     @Value("${spring.application.name}")
     private String serviceName;
+
+    @Value("${topics.transfer-completed}")
+    private String transferCompletedTopic;
 
     @BeforeEach
     void approveAndFund() {
@@ -65,6 +71,29 @@ class TransferControllerTest {
     @Test
     void serviceNameIsTransfer() {
         assertThat(serviceName).isEqualTo("transfer");
+    }
+
+    @Test
+    void transferCompletedTopicNameComesFromApplicationYml() {
+        assertThat(transferCompletedTopic).isEqualTo("transfer.completed");
+    }
+
+    @Test
+    @SuppressWarnings("rawtypes")
+    void completedTransferPublishesTransferCompletedEvent() {
+        ResponseEntity<Map> response = post("10000");
+
+        assertThat(response.getStatusCode()).isEqualTo(HttpStatus.OK);
+        ArgumentCaptor<TransferCompletedPublisher.TransferCompleted> event =
+                ArgumentCaptor.forClass(TransferCompletedPublisher.TransferCompleted.class);
+        verify(completedPublisher).publish(event.capture());
+        assertThat(event.getValue().transferId()).isEqualTo(response.getBody().get("transferId"));
+        assertThat(event.getValue().customerId()).isEqualTo("C1");
+        assertThat(event.getValue().fromAccountId()).isEqualTo("A1");
+        assertThat(event.getValue().toAccountId()).isEqualTo("A3");
+        assertThat(event.getValue().amount()).isEqualByComparingTo("10000");
+        assertThat(event.getValue().currency()).isEqualTo("TRY");
+        assertThat(event.getValue().completedAt()).isNotNull();
     }
 
     @Test
@@ -116,7 +145,7 @@ class TransferControllerTest {
 
         assertThat(response.getStatusCode()).isEqualTo(HttpStatus.UNPROCESSABLE_ENTITY);
         assertThat(response.getBody()).containsEntry("status", "REJECTED").containsEntry("reason", "CUSTOMER_BLOCKED");
-        verifyNoInteractions(accountClient, notificationClient);
+        verifyNoInteractions(accountClient, notificationClient, completedPublisher);
     }
 
     @Test
@@ -152,12 +181,13 @@ class TransferControllerTest {
 
         assertThat(post("10000").getStatusCode()).isEqualTo(HttpStatus.NOT_FOUND);
         verify(notificationClient, never()).notify(any());
+        verifyNoInteractions(completedPublisher);
     }
 
     @Test
     void invalidAmountIsBadRequest() {
         assertThat(post("-5").getStatusCode()).isEqualTo(HttpStatus.BAD_REQUEST);
-        verifyNoInteractions(fraudClient, accountClient, notificationClient);
+        verifyNoInteractions(fraudClient, accountClient, notificationClient, completedPublisher);
     }
 
     @Test
