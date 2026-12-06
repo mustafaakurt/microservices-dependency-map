@@ -85,7 +85,7 @@ services:
       - "${ACCOUNT_HOST_PORT:-8083}:8080"
 
   # account-service adı yalnızca Feign client'ındadır (S6); adres gerçek account container'ını gösterir.
-  # notification B5'te eklenir; o zamana kadar eşik üstü transferde bildirim çağrısı hata alır, WARN loglanır.
+  # Kafka'ya erişemezse transfer yine tamamlanır, olay yayınlanamadığı WARN loglanır.
   transfer:
     <<: *service
     build:
@@ -103,6 +103,7 @@ services:
       TRANSFER_NOTIFICATION_THRESHOLD: ${TRANSFER_NOTIFICATION_THRESHOLD:-50000}
       FEIGN_CONNECT_TIMEOUT_MS: ${FEIGN_CONNECT_TIMEOUT_MS:-2000}
       FEIGN_READ_TIMEOUT_MS: ${FEIGN_READ_TIMEOUT_MS:-5000}
+      KAFKA_BOOTSTRAP_SERVERS: kafka:29092
     ports:
       - "${TRANSFER_HOST_PORT:-8084}:8080"
 
@@ -120,6 +121,40 @@ services:
       CUSTOMER_URL: http://customer:8080
     ports:
       - "${FRAUD_HOST_PORT:-8085}:8080"
+
+  # S4 asenkron zincir: transfer -> transfer.completed -> ledger -> ledger.posted -> notification.
+  # Kafka altyapı compose'undadır (ayrı proje), bu yüzden depends_on konamaz; tüketici broker'a kendisi
+  # yeniden bağlanır, auto-offset-reset=earliest sayesinde arada yazılan mesaj kaçmaz.
+  # ledger'da dış sistem adresi bilerek yoktur: ground truth #14 yalnızca MANUAL kaynaktan gelir.
+  ledger:
+    <<: *service
+    build:
+      context: ..
+      dockerfile: testbed/Dockerfile
+      args:
+        SERVICE: ledger
+    image: depmap/ledger:0.1.0-SNAPSHOT
+    container_name: depmap-ledger
+    environment:
+      <<: *env
+      KAFKA_BOOTSTRAP_SERVERS: kafka:29092
+    ports:
+      - "${LEDGER_HOST_PORT:-8087}:8080"
+
+  notification:
+    <<: *service
+    build:
+      context: ..
+      dockerfile: testbed/Dockerfile
+      args:
+        SERVICE: notification
+    image: depmap/notification:0.1.0-SNAPSHOT
+    container_name: depmap-notification
+    environment:
+      <<: *env
+      KAFKA_BOOTSTRAP_SERVERS: kafka:29092
+    ports:
+      - "${NOTIFICATION_HOST_PORT:-8086}:8080"
 
 networks:
   # B1'in oluşturduğu ağ; burada yaratılmaz, altyapı compose'u önce kalkmalıdır.

@@ -11,6 +11,12 @@ spring:
           default:
             connect-timeout: ${FEIGN_CONNECT_TIMEOUT_MS:2000}
             read-timeout: ${FEIGN_READ_TIMEOUT_MS:5000}
+  kafka:
+    bootstrap-servers: ${KAFKA_BOOTSTRAP_SERVERS:localhost:9092}
+    producer:
+      properties:
+        # Kafka erişilemezken send() varsayılan 60 sn bloklar; transfer yanıtı bu kadar beklemesin.
+        max.block.ms: ${KAFKA_MAX_BLOCK_MS:5000}
 
 # Yerel varsayılan portlar çakışmasın diye servis başına farklıdır; container'da SERVER_PORT=8080.
 server:
@@ -28,3 +34,7 @@ clients:
 transfer:
   # Bu tutarın (TL) üzerindeki transferde notification çağrılır (S3, gizli bağımlılık #9).
   notification-threshold: ${TRANSFER_NOTIFICATION_THRESHOLD:50000}
+
+# Statik tarayıcı topic adlarını buradan okur (Test Ortamı dokümanı bölüm 6); kodda topic adı yazılmaz.
+topics:
+  transfer-completed: transfer.completed

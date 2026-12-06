@@ -36,6 +36,9 @@ class ChaosTemplateTest {
     @MockitoBean
     private NotificationClient notificationClient;
 
+    @MockitoBean
+    private TransferCompletedPublisher completedPublisher;
+
     @AfterEach
     void reset() {
         settings.update(0, 0);
