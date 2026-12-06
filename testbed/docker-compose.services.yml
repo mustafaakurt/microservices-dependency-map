@@ -10,14 +10,21 @@ x-env: &env
   SPRING_PROFILES_ACTIVE: ${TESTBED_PROFILE:-demo}
   SERVER_PORT: "8080"
 
+# Healthcheck penceresi ölçüme dayanır (B9, docs/notes/B9.md): 8 JVM ve OTel agent birlikte açılınca
+# 7 temiz koşuda en uzun açılış 143-224 sn, en geç healthy anı ~230 sn ölçüldü. start_period içindeki hatalar
+# sayılmaz; start_interval sayesinde açılan servis beklemeden healthy olur. Pencere sonrası 3 x 10 sn ek
+# tolerans var; hiç açılmayan bir servis ~330 sn'de (en kötü ölçümün ~1,4 katı) unhealthy raporlanır.
+# Çöken (çıkan) süreç pencereyi beklemez, --wait onu saniyeler içinde hata olarak döner.
+# Daha uzun pencere gerçek hatayı yalnızca geciktirir.
 x-service: &service
   environment: *env
   healthcheck:
     test: ["CMD-SHELL", "curl -fsS http://localhost:8080/actuator/health | grep -q UP"]
+    start_period: 300s
+    start_interval: 5s
     interval: 10s
     timeout: 5s
-    retries: 12
-    start_period: 30s
+    retries: 3
   restart: unless-stopped
   networks: [depmap]
 
