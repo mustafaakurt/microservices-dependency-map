@@ -18,5 +18,8 @@
     <modules>
         <module>service-common</module>
         <module>example-service</module>
+        <module>customer</module>
+        <module>account</module>
+        <module>channel-api</module>
     </modules>
 </project>
