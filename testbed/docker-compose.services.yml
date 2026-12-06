@@ -48,6 +48,7 @@ services:
       <<: *env
       CUSTOMER_URL: http://customer:8080
       ACCOUNT_URL: http://account:8080
+      TRANSFER_URL: http://transfer:8080
     ports:
       - "${CHANNEL_API_HOST_PORT:-8081}:8080"
 
@@ -82,6 +83,43 @@ services:
       CUSTOMER_URL: http://customer:8080
     ports:
       - "${ACCOUNT_HOST_PORT:-8083}:8080"
+
+  # account-service adı yalnızca Feign client'ındadır (S6); adres gerçek account container'ını gösterir.
+  # notification B5'te eklenir; o zamana kadar eşik üstü transferde bildirim çağrısı hata alır, WARN loglanır.
+  transfer:
+    <<: *service
+    build:
+      context: ..
+      dockerfile: testbed/Dockerfile
+      args:
+        SERVICE: transfer
+    image: depmap/transfer:0.1.0-SNAPSHOT
+    container_name: depmap-transfer
+    environment:
+      <<: *env
+      ACCOUNT_URL: http://account:8080
+      FRAUD_URL: http://fraud:8080
+      NOTIFICATION_URL: http://notification:8080
+      TRANSFER_NOTIFICATION_THRESHOLD: ${TRANSFER_NOTIFICATION_THRESHOLD:-50000}
+      FEIGN_CONNECT_TIMEOUT_MS: ${FEIGN_CONNECT_TIMEOUT_MS:-2000}
+      FEIGN_READ_TIMEOUT_MS: ${FEIGN_READ_TIMEOUT_MS:-5000}
+    ports:
+      - "${TRANSFER_HOST_PORT:-8084}:8080"
+
+  fraud:
+    <<: *service
+    build:
+      context: ..
+      dockerfile: testbed/Dockerfile
+      args:
+        SERVICE: fraud
+    image: depmap/fraud:0.1.0-SNAPSHOT
+    container_name: depmap-fraud
+    environment:
+      <<: *env
+      CUSTOMER_URL: http://customer:8080
+    ports:
+      - "${FRAUD_HOST_PORT:-8085}:8080"
 
 networks:
   # B1'in oluşturduğu ağ; burada yaratılmaz, altyapı compose'u önce kalkmalıdır.

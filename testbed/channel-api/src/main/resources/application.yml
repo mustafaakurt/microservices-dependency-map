@@ -14,3 +14,5 @@ clients:
     url: ${CUSTOMER_URL:http://localhost:8082}
   account:
     url: ${ACCOUNT_URL:http://localhost:8083}
+  transfer:
+    url: ${TRANSFER_URL:http://localhost:8084}
