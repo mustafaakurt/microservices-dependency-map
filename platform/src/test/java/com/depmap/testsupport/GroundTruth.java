@@ -6,6 +6,7 @@ import java.io.UncheckedIOException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 
@@ -28,15 +29,37 @@ public final class GroundTruth {
     public record Relation(int id, RelationType type, String from, String to, List<String> expectedSources) {
     }
 
+    /** Etki senaryosundaki bir servis; {@code distance} DEPENDS_ON zincirindeki en kısa uzaklıktır. */
+    public record Impacted(String service, int distance) {
+    }
+
     private GroundTruth() {
+    }
+
+    /** {@code changed} servisi değişince etkilenenler: kesin ve potansiyel birlikte. */
+    @SuppressWarnings("unchecked")
+    public static List<Impacted> impactOf(String changed) {
+        List<Map<String, Object>> scenarios = (List<Map<String, Object>>) load().get("impact");
+        Map<String, Object> scenario = scenarios.stream().filter(s -> changed.equals(s.get("changed"))).findFirst()
+                .orElseThrow(() -> new IllegalArgumentException("etki senaryosu yok: " + changed));
+        List<Impacted> result = new ArrayList<>();
+        for (String key : List.of("certain", "potential")) {
+            for (Map<String, Object> m : (List<Map<String, Object>>) scenario.get(key)) {
+                result.add(new Impacted((String) m.get("service"), (Integer) m.get("distance")));
+            }
+        }
+        return result;
     }
 
     @SuppressWarnings("unchecked")
     public static List<Relation> relations() {
+        List<Map<String, Object>> list = (List<Map<String, Object>>) load().get("relations");
+        return list.stream().map(GroundTruth::toRelation).toList();
+    }
+
+    private static Map<String, Object> load() {
         try (Reader reader = Files.newBufferedReader(FILE, StandardCharsets.UTF_8)) {
-            Map<String, Object> root = new Yaml().load(reader);
-            List<Map<String, Object>> list = (List<Map<String, Object>>) root.get("relations");
-            return list.stream().map(GroundTruth::toRelation).toList();
+            return new Yaml().load(reader);
         } catch (IOException e) {
             throw new UncheckedIOException(e);
         }
