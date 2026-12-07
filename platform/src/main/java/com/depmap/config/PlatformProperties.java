@@ -27,11 +27,19 @@ public record PlatformProperties(
         Objects.requireNonNull(ingest, "depmap.ingest");
     }
 
-    /** TraceAdapter: Tempo adresi ve geriye dönük sorgu penceresi. */
-    public record Tempo(String url, Duration lookback) {
+    /**
+     * TraceAdapter: Tempo adresi, geriye dönük sorgu penceresi, pencerede çekilecek en fazla trace
+     * sayısı ve her HTTP isteğinin zaman aşımı.
+     */
+    public record Tempo(String url, Duration lookback, int searchLimit, Duration timeout) {
         public Tempo {
             Objects.requireNonNull(url, "depmap.tempo.url (TEMPO_URL)");
             requirePositive(lookback, "depmap.tempo.lookback (TEMPO_LOOKBACK)");
+            if (searchLimit < 1) {
+                throw new IllegalArgumentException(
+                        "depmap.tempo.search-limit (TEMPO_SEARCH_LIMIT) en az 1 olmalı: " + searchLimit);
+            }
+            requirePositive(timeout, "depmap.tempo.timeout (TEMPO_TIMEOUT)");
         }
     }
 

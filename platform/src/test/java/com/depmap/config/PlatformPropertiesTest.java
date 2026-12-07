@@ -23,6 +23,8 @@ class PlatformPropertiesTest {
         runner.withPropertyValues(
                         "TEMPO_URL=http://tempo.example:3200",
                         "TEMPO_LOOKBACK=1h",
+                        "TEMPO_SEARCH_LIMIT=1000",
+                        "TEMPO_TIMEOUT=20s",
                         "STATIC_REPO_ROOT=/repos",
                         "SERVICES_YAML_PATH=/cfg/services.yaml",
                         "DEPENDENCIES_YAML_PATH=/cfg/dependencies.yaml",
@@ -36,6 +38,8 @@ class PlatformPropertiesTest {
                     PlatformProperties p = ctx.getBean(PlatformProperties.class);
                     assertThat(p.tempo().url()).isEqualTo("http://tempo.example:3200");
                     assertThat(p.tempo().lookback()).isEqualTo(Duration.ofHours(1));
+                    assertThat(p.tempo().searchLimit()).isEqualTo(1000);
+                    assertThat(p.tempo().timeout()).isEqualTo(Duration.ofSeconds(20));
                     assertThat(p.staticScan().repoRoot()).isEqualTo(Path.of("/repos"));
                     assertThat(p.catalog().servicesFile()).isEqualTo(Path.of("/cfg/services.yaml"));
                     assertThat(p.catalog().dependenciesFile()).isEqualTo(Path.of("/cfg/dependencies.yaml"));
@@ -68,6 +72,22 @@ class PlatformPropertiesTest {
             assertThat(p.catalog().dependenciesFile()).isEqualTo(Path.of("config/dependencies.yaml"));
             assertThat(p.catalog().defaultTier()).isEqualTo(2);
         });
+    }
+
+    @Test
+    void tempoSearchLimitDefaultsTo500() {
+        // Sıklık bonusu callCount >= 100 kuralına dayanır; küçük limit bonusu hiç tetiklenmez kılar.
+        runner.run(ctx -> {
+            PlatformProperties p = ctx.getBean(PlatformProperties.class);
+            assertThat(p.tempo().searchLimit()).isEqualTo(500);
+            assertThat(p.tempo().timeout()).isEqualTo(Duration.ofSeconds(10));
+        });
+    }
+
+    @Test
+    void invalidTempoSearchSettingsFailStartup() {
+        runner.withPropertyValues("TEMPO_SEARCH_LIMIT=0").run(ctx -> assertThat(ctx).hasFailed());
+        runner.withPropertyValues("TEMPO_TIMEOUT=0s").run(ctx -> assertThat(ctx).hasFailed());
     }
 
     @Test
