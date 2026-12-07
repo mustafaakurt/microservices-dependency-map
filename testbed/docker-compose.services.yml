@@ -1,6 +1,9 @@
-# Test servisleri. Önce altyapı kalkmalı (aynı ağı ve otel-collector'ı kullanır):
+# Test servisleri. Tüm ortam için birincil yol birleşik dosyadır (B8):
+#   docker compose -f testbed/docker-compose.yml up -d --build --wait
+# Ayrı kaldırma da çalışır; önce altyapı kalkmalı (aynı ağı ve otel-collector'ı kullanır):
 #   docker compose -f testbed/docker-compose.infra.yml up -d
 #   docker compose -f testbed/docker-compose.services.yml up -d --build
+# example-service şablon örneğidir, ground truth'ta yoktur; yalnızca istenirse kalkar: --profile example
 # Profil: TESTBED_PROFILE (varsayılan demo, chaos ucu açık). Başka profil için örn. TESTBED_PROFILE=default.
 
 name: depmap-services
@@ -31,6 +34,7 @@ x-service: &service
 services:
   example-service:
     <<: *service
+    profiles: [example]
     build:
       context: ..
       dockerfile: testbed/Dockerfile
@@ -164,7 +168,7 @@ services:
       - "${NOTIFICATION_HOST_PORT:-8086}:8080"
 
 networks:
-  # B1'in oluşturduğu ağ; burada yaratılmaz, altyapı compose'u önce kalkmalıdır.
+  # Tanım altyapı dosyasındakiyle birebir aynıdır: birleşik dosyada (include) iki tanım ancak aynıysa birleşir.
+  # external olsaydı include "conflicts with imported resource" hatası verirdi (B8).
   depmap:
     name: depmap-testbed
-    external: true
