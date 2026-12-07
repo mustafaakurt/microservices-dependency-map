@@ -37,6 +37,11 @@ depmap:
   tempo:
     url: ${TEMPO_URL:http://localhost:3200}
     lookback: ${TEMPO_LOOKBACK:15m}
+    # Pencerede çekilecek en fazla trace. callCount bu örnekteki gözlem sayısıdır; güven skorundaki
+    # sıklık bonusu (callCount >= 100) küçük limitle hiç tetiklenmez. Tavana dayanılırsa WARN loglanır.
+    search-limit: ${TEMPO_SEARCH_LIMIT:500}
+    # Tempo'ya giden her istek (arama ve tek trace okuma) için bağlantı ve okuma zaman aşımı.
+    timeout: ${TEMPO_TIMEOUT:10s}
   static-scan:
     repo-root: ${STATIC_REPO_ROOT:testbed}
   catalog:
