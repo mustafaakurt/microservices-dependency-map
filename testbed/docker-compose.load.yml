@@ -46,7 +46,6 @@ services:
       LOAD_NOTIFICATION_THRESHOLD: ${TRANSFER_NOTIFICATION_THRESHOLD:-50000}
 
 networks:
-  # B1'in oluşturduğu ağ; altyapı compose'u önce kalkmalıdır.
+  # Altyapı dosyasıyla aynı tanım (B8); altyapı ve servisler önce kalkmalıdır.
   depmap:
     name: depmap-testbed
-    external: true

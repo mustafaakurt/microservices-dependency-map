@@ -1,0 +1,14 @@
+# Test ortamının tamamı tek komutla (B8): altyapı (Kafka, OTel Collector, Tempo, Grafana) ve yedi test servisi.
+#   docker compose -f testbed/docker-compose.yml up -d --build --wait
+#   docker compose -f testbed/docker-compose.yml down -v
+# Yük üreteci sürekli çalıştığı için burada yoktur; ayrı kaldırılır:
+#   LOAD_RUN_TIME=10m docker compose -f testbed/docker-compose.load.yml up -d
+# example-service varsayılan olarak kalkmaz (profile: example).
+# --wait çıkış kodu tek seferlik kafka-init'in zamanlamasına bağlıdır (docs/notes/B8.md); sağlığın kanıtı verify-testbed'dir.
+# Kabul testi: testbed/scripts/verify-testbed.sh (veya .ps1)
+
+name: depmap
+
+include:
+  - docker-compose.infra.yml
+  - docker-compose.services.yml
