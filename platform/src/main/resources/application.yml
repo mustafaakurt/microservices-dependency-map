@@ -1,0 +1,48 @@
+# Tüm ayarlar ortam değişkeniyle verilir (Mimari bölüm 9); ":" sonrası yerel geliştirme varsayılanıdır.
+# Gizli bilgi için varsayılan yoktur: NEO4J_PASSWORD verilmezse bağlantı kurulamaz ve readiness DOWN olur.
+
+spring:
+  application:
+    name: depmap-platform
+  neo4j:
+    uri: ${NEO4J_URI:bolt://localhost:7687}
+    authentication:
+      username: ${NEO4J_USERNAME:neo4j}
+      password: ${NEO4J_PASSWORD:}
+    # Neo4j kapalıyken açılış ve health kontrolü uzun süre beklemesin.
+    connection-timeout: ${NEO4J_CONNECTION_TIMEOUT:5s}
+
+server:
+  port: ${SERVER_PORT:8080}
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health
+  endpoint:
+    health:
+      show-components: always
+      probes:
+        enabled: true
+      group:
+        # Liveness Neo4j'den bağımsızdır: Neo4j düşünce konteyner yeniden başlatılmamalı.
+        liveness:
+          include: livenessState
+        # Readiness Neo4j'ye bağlıdır: Neo4j yoksa trafik alınmaz.
+        readiness:
+          include: readinessState,neo4j
+
+depmap:
+  tempo:
+    url: ${TEMPO_URL:http://localhost:3200}
+    lookback: ${TEMPO_LOOKBACK:15m}
+  static-scan:
+    repo-root: ${STATIC_REPO_ROOT:testbed}
+  catalog:
+    services-file: ${SERVICES_YAML_PATH:config/services.yaml}
+    dependencies-file: ${DEPENDENCIES_YAML_PATH:config/dependencies.yaml}
+  analysis:
+    default-depth: ${ANALYSIS_DEFAULT_DEPTH:5}
+  ingest:
+    interval: ${INGEST_INTERVAL:5m}
