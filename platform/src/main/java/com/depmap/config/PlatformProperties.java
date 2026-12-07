@@ -6,6 +6,8 @@ import java.util.Objects;
 
 import org.springframework.boot.context.properties.ConfigurationProperties;
 
+import com.depmap.merge.ConfidenceRules;
+
 /**
  * Platform ayarları (Mimari bölüm 9). Değerler application.yml üzerinden ortam değişkenlerinden
  * gelir; varsayılanlar da orada durur, kodda sabit yoktur. Neo4j bağlantısı Spring'in kendi
@@ -17,6 +19,7 @@ public record PlatformProperties(
         StaticScan staticScan,
         Catalog catalog,
         Analysis analysis,
+        Confidence confidence,
         Ingest ingest) {
 
     public PlatformProperties {
@@ -24,7 +27,26 @@ public record PlatformProperties(
         Objects.requireNonNull(staticScan, "depmap.static-scan");
         Objects.requireNonNull(catalog, "depmap.catalog");
         Objects.requireNonNull(analysis, "depmap.analysis");
+        Objects.requireNonNull(confidence, "depmap.confidence");
         Objects.requireNonNull(ingest, "depmap.ingest");
+        // Kurallar ConfidenceRules'ta tek yerde doğrulanır; geçersiz değer açılışı durdurur.
+        toRules(confidence, analysis);
+    }
+
+    /** Güven skoru kuralları (Analiz Kuralları bölüm 2 ve 7). */
+    public ConfidenceRules confidenceRules() {
+        return toRules(confidence, analysis);
+    }
+
+    private static ConfidenceRules toRules(Confidence confidence, Analysis analysis) {
+        try {
+            return new ConfidenceRules(confidence.traceScore(), confidence.manualScore(), confidence.staticScore(),
+                    confidence.staleTraceScore(), confidence.frequencyThreshold(), confidence.staleDays(),
+                    analysis.certainThreshold());
+        } catch (IllegalArgumentException e) {
+            throw new IllegalArgumentException("depmap.confidence / depmap.analysis.certain-threshold: "
+                    + e.getMessage(), e);
+        }
     }
 
     /**
@@ -62,14 +84,22 @@ public record PlatformProperties(
         }
     }
 
-    /** Analiz servisi: varsayılan etki derinliği. */
-    public record Analysis(int defaultDepth) {
+    /** Analiz servisi: varsayılan etki derinliği; güveni bu eşiğe ulaşan kenar KESIN sayılır. */
+    public record Analysis(int defaultDepth, int certainThreshold) {
         public Analysis {
             if (defaultDepth < 1) {
                 throw new IllegalArgumentException(
                         "depmap.analysis.default-depth (ANALYSIS_DEFAULT_DEPTH) en az 1 olmalı: " + defaultDepth);
             }
         }
+    }
+
+    /**
+     * Kenar güven skoru: kaynak puanları, sıklık bonusu eşiği (çağrı / pencere) ve TRACE bayatlama
+     * süresi (gün). Aralık denetimi {@link ConfidenceRules} içindedir.
+     */
+    public record Confidence(int traceScore, int manualScore, int staticScore, int staleTraceScore,
+            long frequencyThreshold, int staleDays) {
     }
 
     /** Zamanlayıcı: toplama periyodu. */
