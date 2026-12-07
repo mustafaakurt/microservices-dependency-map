@@ -16,6 +16,7 @@ dist/
 # Ortam ve gizli bilgiler
 .env
 .env.*
+!.env.example
 
 # İşletim sistemi
 .DS_Store
