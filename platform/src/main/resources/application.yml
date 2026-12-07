@@ -40,8 +40,11 @@ depmap:
   static-scan:
     repo-root: ${STATIC_REPO_ROOT:testbed}
   catalog:
+    # Göreli yollar repo kökünden çalıştırmaya göredir; konteynerde mutlak yol verilir.
     services-file: ${SERVICES_YAML_PATH:config/services.yaml}
     dependencies-file: ${DEPENDENCIES_YAML_PATH:config/dependencies.yaml}
+    # services.yaml'da olmayan servise verilecek tier (Analiz Kuralları bölüm 7).
+    default-tier: ${CATALOG_DEFAULT_TIER:2}
   analysis:
     default-depth: ${ANALYSIS_DEFAULT_DEPTH:5}
   ingest:

@@ -26,6 +26,7 @@ class PlatformPropertiesTest {
                         "STATIC_REPO_ROOT=/repos",
                         "SERVICES_YAML_PATH=/cfg/services.yaml",
                         "DEPENDENCIES_YAML_PATH=/cfg/dependencies.yaml",
+                        "CATALOG_DEFAULT_TIER=3",
                         "ANALYSIS_DEFAULT_DEPTH=3",
                         "INGEST_INTERVAL=30s",
                         "NEO4J_URI=bolt://graph:7687",
@@ -38,6 +39,7 @@ class PlatformPropertiesTest {
                     assertThat(p.staticScan().repoRoot()).isEqualTo(Path.of("/repos"));
                     assertThat(p.catalog().servicesFile()).isEqualTo(Path.of("/cfg/services.yaml"));
                     assertThat(p.catalog().dependenciesFile()).isEqualTo(Path.of("/cfg/dependencies.yaml"));
+                    assertThat(p.catalog().defaultTier()).isEqualTo(3);
                     assertThat(p.analysis().defaultDepth()).isEqualTo(3);
                     assertThat(p.ingest().interval()).isEqualTo(Duration.ofSeconds(30));
 
@@ -56,6 +58,22 @@ class PlatformPropertiesTest {
             assertThat(p.analysis().defaultDepth()).isEqualTo(5);
             assertThat(ctx.getEnvironment().getProperty("spring.neo4j.authentication.password")).isEmpty();
         });
+    }
+
+    @Test
+    void catalogDefaultsPointToRepoRootConfigAndTierTwo() {
+        runner.run(ctx -> {
+            PlatformProperties p = ctx.getBean(PlatformProperties.class);
+            assertThat(p.catalog().servicesFile()).isEqualTo(Path.of("config/services.yaml"));
+            assertThat(p.catalog().dependenciesFile()).isEqualTo(Path.of("config/dependencies.yaml"));
+            assertThat(p.catalog().defaultTier()).isEqualTo(2);
+        });
+    }
+
+    @Test
+    void defaultTierOutsideRangeFailsStartup() {
+        runner.withPropertyValues("CATALOG_DEFAULT_TIER=0").run(ctx -> assertThat(ctx).hasFailed());
+        runner.withPropertyValues("CATALOG_DEFAULT_TIER=4").run(ctx -> assertThat(ctx).hasFailed());
     }
 
     @Test
