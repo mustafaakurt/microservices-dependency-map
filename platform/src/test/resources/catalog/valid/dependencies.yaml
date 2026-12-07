@@ -1,0 +1,10 @@
+aliases:
+  alpha-service: alpha
+dependencies:
+  - from: alpha-service
+    to: beta
+    type: CALLS
+    note: "test bağımlılığı"
+  - from: beta
+    to: "kafka:test.events"
+    type: PUBLISHES

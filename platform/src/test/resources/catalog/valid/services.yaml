@@ -1,0 +1,13 @@
+# Küçük geçerli katalog: Spring testleri ve açılış testi bunu kullanır (çalışma dizininden bağımsız).
+services:
+  - name: alpha
+    team: Ekip A
+    domain: Alan A
+    contact: "#ekip-a"
+    tier: 1
+  - name: beta
+    team: Ekip B
+    domain: Alan B
+    contact: "#ekip-b"
+    tier: 3
+    external: true

@@ -1,0 +1,3 @@
+dependencies:
+  - from: alpha
+    type: CALLS

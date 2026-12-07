@@ -1,0 +1,5 @@
+services:
+  - name: alpha
+    tier: 0
+  - name: beta
+    tier: 9
