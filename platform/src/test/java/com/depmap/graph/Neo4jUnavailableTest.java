@@ -18,6 +18,8 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.test.context.DynamicPropertyRegistry;
 import org.springframework.test.context.DynamicPropertySource;
 
+import com.depmap.testsupport.CatalogFixtures;
+
 /** Neo4j kapalıyken: uygulama açılır, genel health DOWN, liveness UP, readiness DOWN, log anlamlı. */
 @ExtendWith(OutputCaptureExtension.class)
 @SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT)
@@ -27,6 +29,7 @@ class Neo4jUnavailableTest {
 
     @DynamicPropertySource
     static void neo4jProperties(DynamicPropertyRegistry registry) {
+        CatalogFixtures.registerValid(registry);
         registry.add("NEO4J_URI", () -> CLOSED_URI);
         registry.add("NEO4J_PASSWORD", () -> "unused");
         registry.add("NEO4J_CONNECTION_TIMEOUT", () -> "2s");

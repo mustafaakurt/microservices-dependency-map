@@ -42,11 +42,15 @@ public record PlatformProperties(
         }
     }
 
-    /** Catalog ve Manual adapter dosyaları. */
-    public record Catalog(Path servicesFile, Path dependenciesFile) {
+    /** Catalog ve Manual adapter dosyaları; katalogda olmayan servise verilecek tier. */
+    public record Catalog(Path servicesFile, Path dependenciesFile, int defaultTier) {
         public Catalog {
             Objects.requireNonNull(servicesFile, "depmap.catalog.services-file (SERVICES_YAML_PATH)");
             Objects.requireNonNull(dependenciesFile, "depmap.catalog.dependencies-file (DEPENDENCIES_YAML_PATH)");
+            if (defaultTier < 1 || defaultTier > 3) {
+                throw new IllegalArgumentException(
+                        "depmap.catalog.default-tier (CATALOG_DEFAULT_TIER) 1-3 arasında olmalı: " + defaultTier);
+            }
         }
     }
 

@@ -1,0 +1,4 @@
+services:
+  - name: alpha
+    tier: 1
+    external: evet

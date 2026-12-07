@@ -13,6 +13,8 @@ import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.test.context.DynamicPropertyRegistry;
 import org.springframework.test.context.DynamicPropertySource;
+
+import com.depmap.testsupport.CatalogFixtures;
 import org.testcontainers.containers.Neo4jContainer;
 import org.testcontainers.junit.jupiter.Container;
 import org.testcontainers.junit.jupiter.Testcontainers;
@@ -29,6 +31,7 @@ class Neo4jHealthIT {
 
     @DynamicPropertySource
     static void neo4jProperties(DynamicPropertyRegistry registry) {
+        CatalogFixtures.registerValid(registry);
         registry.add("NEO4J_URI", NEO4J::getBoltUrl);
         registry.add("NEO4J_USERNAME", () -> "neo4j");
         registry.add("NEO4J_PASSWORD", NEO4J::getAdminPassword);
