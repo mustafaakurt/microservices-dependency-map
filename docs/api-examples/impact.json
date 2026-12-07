@@ -1,0 +1,49 @@
+{
+  "service": "account",
+  "endpoint": null,
+  "depth": 5,
+  "granularity": "SERVICE",
+  "summary": {
+    "riskScore": 86.4, "riskLevel": "YUKSEK",
+    "certainCount": 6, "potentialCount": 0,
+    "impactedTeams": 6, "truncated": false,
+    "spofCandidate": true, "inCycle": true
+  },
+  "impacted": [
+    { "service": "channel-api", "distance": 1, "strength": 9, "class": "KESIN",
+      "path": ["channel-api", "account"],
+      "team": "Kanallar Ekibi", "domain": "Kanallar", "contact": "#kanallar-ekibi", "tier": 1 },
+    { "service": "transfer", "distance": 1, "strength": 9, "class": "KESIN",
+      "path": ["transfer", "account"],
+      "team": "Ödemeler Ekibi", "domain": "Ödemeler", "contact": "#odemeler-ekibi", "tier": 1 },
+    { "service": "customer", "distance": 1, "strength": 9, "class": "KESIN",
+      "path": ["customer", "account"],
+      "team": "Müşteri Ekibi", "domain": "Müşteri", "contact": "#musteri-ekibi", "tier": 2 },
+    { "service": "fraud", "distance": 2, "strength": 9, "class": "KESIN",
+      "path": ["fraud", "customer", "account"],
+      "team": "Risk Ekibi", "domain": "Risk", "contact": "#risk-ekibi", "tier": 2 },
+    { "service": "ledger", "distance": 2, "strength": 8, "class": "KESIN",
+      "path": ["ledger", "transfer", "account"],
+      "team": "Hesap Ekibi", "domain": "Hesaplar", "contact": "#hesap-ekibi", "tier": 2 },
+    { "service": "notification", "distance": 3, "strength": 8, "class": "KESIN",
+      "path": ["notification", "ledger", "transfer", "account"],
+      "team": "İletişim Ekibi", "domain": "İletişim", "contact": "#iletisim-ekibi", "tier": 3 }
+  ],
+  "teams": [
+    { "team": "Kanallar Ekibi", "contact": "#kanallar-ekibi", "services": ["channel-api"] },
+    { "team": "Ödemeler Ekibi", "contact": "#odemeler-ekibi", "services": ["transfer"] },
+    { "team": "Müşteri Ekibi", "contact": "#musteri-ekibi", "services": ["customer"] },
+    { "team": "Risk Ekibi", "contact": "#risk-ekibi", "services": ["fraud"] },
+    { "team": "Hesap Ekibi", "contact": "#hesap-ekibi", "services": ["ledger"] },
+    { "team": "İletişim Ekibi", "contact": "#iletisim-ekibi", "services": ["notification"] }
+  ],
+  "riskBreakdown": [
+    { "factor": "E", "name": "Etki alani", "raw": 0.86, "weight": 35, "points": 30.0 },
+    { "factor": "T", "name": "Tier", "raw": 1.0, "weight": 25, "points": 25.0 },
+    { "factor": "F", "name": "Fan-in", "raw": 0.43, "weight": 15, "points": 6.4 },
+    { "factor": "B", "name": "Betweenness", "raw": 1.0, "weight": 15, "points": 15.0 },
+    { "factor": "V", "name": "Cagri hacmi", "raw": 1.0, "weight": 10, "points": 10.0 }
+  ],
+  "warnings": [],
+  "generatedAt": "2026-12-03T20:12:00Z"
+}
