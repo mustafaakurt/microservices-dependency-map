@@ -5,6 +5,7 @@ import com.depmap.adapter.NodeRef;
 import com.depmap.adapter.RelationMetrics;
 import com.depmap.adapter.RelationType;
 import com.depmap.adapter.Source;
+import com.depmap.merge.Confidence;
 import com.depmap.merge.ConfidenceScorer;
 import com.depmap.merge.DependencyDeriver;
 import com.depmap.merge.DerivedDependency;
@@ -76,10 +77,16 @@ public class GraphWriter {
 
     private static final String READ_BASE_EDGES = """
             MATCH (a:Service)-[r:EXPOSES|CALLS|CALLS_ENDPOINT|PUBLISHES|CONSUMES]->(b)
-            RETURN type(r) AS type, a.name AS from, labels(b)[0] AS toLabel, CASE WHEN b:Service THEN b.name ELSE b.key END AS to,
+            RETURN elementId(r) AS id, type(r) AS type, a.name AS from, labels(b)[0] AS toLabel, CASE WHEN b:Service THEN b.name ELSE b.key END AS to,
                    r.sources AS sources, r.confidence AS confidence, r.edgeClass AS edgeClass,
                    r.callCount AS callCount, r.errorRate AS errorRate, r.p95Ms AS p95Ms,
                    r.firstSeen AS firstSeen, r.lastSeen AS lastSeen, r.traceLastSeen AS traceLastSeen
+            """;
+
+    private static final String WRITE_SCORES = """
+            UNWIND $rows AS row
+            MATCH ()-[r]->() WHERE elementId(r) = row.id
+            SET r.sources = row.sources, r.confidence = row.confidence, r.edgeClass = row.edgeClass
             """;
 
     private static final String DELETE_DEPENDENCIES = "MATCH (:Service)-[d:DEPENDS_ON]->(:Service) DELETE d";
@@ -118,7 +125,7 @@ public class GraphWriter {
         transaction.executeWithoutResult(status -> {
             writeServices(services);
             writeEdges(result.edges());
-            writeDependencies(deriver.derive(readBaseEdges()));
+            writeDependencies(deriver.derive(rescore(readBaseEdges(), now)));
         });
     }
 
@@ -194,22 +201,49 @@ public class GraphWriter {
         return props;
     }
 
+    /**
+     * Güven, kenarın birleşmiş durumundan (tüm turların kaynakları, en yeni TRACE gözlemi) yeniden
+     * hesaplanır. Bu turda görülmeyen kenar da puanlanır: TRACE gözlemi bayatladıysa güveni düşer.
+     */
+    private List<MergedEdge> rescore(List<StoredEdge> stored, Instant now) {
+        List<MergedEdge> rescored = new ArrayList<>(stored.size());
+        List<Map<String, Object>> rows = new ArrayList<>(stored.size());
+        for (StoredEdge s : stored) {
+            MergedEdge e = s.edge();
+            Confidence c = scorer.score(e.sources(), e.metrics().callCount(), e.traceLastSeen(), now);
+            rescored.add(new MergedEdge(e.type(), e.from(), e.to(), e.sources(), c.value(), c.edgeClass(),
+                    e.metrics(), e.firstSeen(), e.lastSeen(), e.traceLastSeen()));
+            Map<String, Object> row = new HashMap<>();
+            row.put("id", s.id());
+            // Birleşim sırası turlara göre değişir; kaynaklar sabit sıraya (TRACE, STATIC, MANUAL) dizilir.
+            row.put("sources", e.sources().stream().map(Enum::name).toList());
+            row.put("confidence", c.value());
+            row.put("edgeClass", c.edgeClass().name());
+            rows.add(row);
+        }
+        client.query(WRITE_SCORES).bind(rows).to("rows").run();
+        return rescored;
+    }
+
     /** Depodaki tüm temel kenarlar; bu turda görülmeyenler dahil. */
-    List<MergedEdge> readBaseEdges() {
-        List<MergedEdge> edges = new ArrayList<>();
+    private List<StoredEdge> readBaseEdges() {
+        List<StoredEdge> edges = new ArrayList<>();
         for (Map<String, Object> r : client.query(READ_BASE_EDGES).fetch().all()) {
             Set<Source> sources = EnumSet.noneOf(Source.class);
             ((List<?>) r.get("sources")).forEach(s -> sources.add(Source.valueOf((String) s)));
             RelationMetrics metrics = new RelationMetrics((Long) r.get("callCount"), (Double) r.get("errorRate"),
                     (Double) r.get("p95Ms"));
-            edges.add(new MergedEdge(RelationType.valueOf((String) r.get("type")),
+            edges.add(new StoredEdge((String) r.get("id"), new MergedEdge(RelationType.valueOf((String) r.get("type")),
                     NodeRef.service((String) r.get("from")),
                     new NodeRef((String) r.get("to"), kindOf((String) r.get("toLabel"))),
                     sources, ((Long) r.get("confidence")).intValue(), EdgeClass.valueOf((String) r.get("edgeClass")),
                     metrics, instant(r.get("firstSeen")), instant(r.get("lastSeen")),
-                    instant(r.get("traceLastSeen"))));
+                    instant(r.get("traceLastSeen")))));
         }
         return edges;
+    }
+
+    private record StoredEdge(String id, MergedEdge edge) {
     }
 
     private void writeDependencies(List<DerivedDependency> dependencies) {
