@@ -52,5 +52,18 @@ depmap:
     default-tier: ${CATALOG_DEFAULT_TIER:2}
   analysis:
     default-depth: ${ANALYSIS_DEFAULT_DEPTH:5}
+    # Güveni bu değere ulaşan kenar KESIN, altı POTANSIYEL (Analiz Kuralları bölüm 2).
+    certain-threshold: ${ANALYSIS_CERTAIN_THRESHOLD:7}
+  # Kenar güven skoru (Analiz Kuralları bölüm 2 ve 7): en yüksek kaynak puanı + diğer her kaynak
+  # için +1 + sıklık bonusu, üst sınır 10.
+  confidence:
+    trace-score: ${CONFIDENCE_TRACE_SCORE:7}
+    manual-score: ${CONFIDENCE_MANUAL_SCORE:7}
+    static-score: ${CONFIDENCE_STATIC_SCORE:3}
+    # Son TRACE gözlemi stale-days'ten eskiyse TRACE bu puanı alır.
+    stale-trace-score: ${CONFIDENCE_STALE_TRACE_SCORE:4}
+    # Pencerede callCount bu değere ulaşırsa +1 (bayat TRACE'e verilmez).
+    frequency-threshold: ${CONFIDENCE_FREQUENCY_THRESHOLD:100}
+    stale-days: ${CONFIDENCE_STALE_DAYS:7}
   ingest:
     interval: ${INGEST_INTERVAL:5m}

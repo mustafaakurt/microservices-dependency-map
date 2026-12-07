@@ -11,6 +11,8 @@ import org.springframework.boot.context.properties.EnableConfigurationProperties
 import org.springframework.boot.test.context.runner.ApplicationContextRunner;
 import org.springframework.context.annotation.Configuration;
 
+import com.depmap.merge.ConfidenceRules;
+
 /** application.yml'deki ${ORTAM_DEGISKENI:varsayilan} eşlemesinin doğru bağlandığını sınar. */
 class PlatformPropertiesTest {
 
@@ -31,6 +33,13 @@ class PlatformPropertiesTest {
                         "CATALOG_DEFAULT_TIER=3",
                         "ANALYSIS_DEFAULT_DEPTH=3",
                         "INGEST_INTERVAL=30s",
+                        "ANALYSIS_CERTAIN_THRESHOLD=6",
+                        "CONFIDENCE_TRACE_SCORE=6",
+                        "CONFIDENCE_MANUAL_SCORE=5",
+                        "CONFIDENCE_STATIC_SCORE=2",
+                        "CONFIDENCE_STALE_TRACE_SCORE=3",
+                        "CONFIDENCE_FREQUENCY_THRESHOLD=50",
+                        "CONFIDENCE_STALE_DAYS=14",
                         "NEO4J_URI=bolt://graph:7687",
                         "NEO4J_USERNAME=depmap",
                         "NEO4J_PASSWORD=secret-from-env")
@@ -46,6 +55,7 @@ class PlatformPropertiesTest {
                     assertThat(p.catalog().defaultTier()).isEqualTo(3);
                     assertThat(p.analysis().defaultDepth()).isEqualTo(3);
                     assertThat(p.ingest().interval()).isEqualTo(Duration.ofSeconds(30));
+                    assertThat(p.confidenceRules()).isEqualTo(new ConfidenceRules(6, 5, 2, 3, 50, 14, 6));
 
                     assertThat(ctx.getEnvironment().getProperty("spring.neo4j.uri")).isEqualTo("bolt://graph:7687");
                     assertThat(ctx.getEnvironment().getProperty("spring.neo4j.authentication.username"))
@@ -100,6 +110,24 @@ class PlatformPropertiesTest {
     void invalidDepthFailsStartup() {
         runner.withPropertyValues("ANALYSIS_DEFAULT_DEPTH=0")
                 .run(ctx -> assertThat(ctx).hasFailed());
+    }
+
+    @Test
+    void confidenceDefaultsMatchAnalysisRulesSections2And7() {
+        runner.run(ctx -> {
+            PlatformProperties p = ctx.getBean(PlatformProperties.class);
+            // TRACE 7, MANUAL 7, STATIC 3, bayat TRACE 4; sıklık 100, bayatlama 7 gün, kesin eşiği 7.
+            assertThat(p.confidenceRules()).isEqualTo(new ConfidenceRules(7, 7, 3, 4, 100, 7, 7));
+        });
+    }
+
+    @Test
+    void invalidConfidenceSettingsFailStartup() {
+        runner.withPropertyValues("CONFIDENCE_TRACE_SCORE=11").run(ctx -> assertThat(ctx).hasFailed());
+        runner.withPropertyValues("CONFIDENCE_STATIC_SCORE=0").run(ctx -> assertThat(ctx).hasFailed());
+        runner.withPropertyValues("CONFIDENCE_FREQUENCY_THRESHOLD=0").run(ctx -> assertThat(ctx).hasFailed());
+        runner.withPropertyValues("CONFIDENCE_STALE_DAYS=0").run(ctx -> assertThat(ctx).hasFailed());
+        runner.withPropertyValues("ANALYSIS_CERTAIN_THRESHOLD=0").run(ctx -> assertThat(ctx).hasFailed());
     }
 
     @Configuration
