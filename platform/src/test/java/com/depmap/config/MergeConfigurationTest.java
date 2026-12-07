@@ -8,6 +8,8 @@ import org.springframework.boot.test.context.ConfigDataApplicationContextInitial
 import org.springframework.boot.test.context.runner.ApplicationContextRunner;
 import org.springframework.context.annotation.Configuration;
 
+import com.depmap.merge.ConfidenceScorer;
+import com.depmap.merge.DependencyDeriver;
 import com.depmap.merge.MergeEngine;
 
 class MergeConfigurationTest {
@@ -19,6 +21,11 @@ class MergeConfigurationTest {
     @Test
     void mergeEngineBeanIsCreatedFromConfiguration() {
         runner.run(ctx -> assertThat(ctx).hasSingleBean(MergeEngine.class));
+    }
+
+    @Test
+    void dependencyDeriverAndScorerBeansAreCreatedFromConfiguration() {
+        runner.run(ctx -> assertThat(ctx).hasSingleBean(DependencyDeriver.class).hasSingleBean(ConfidenceScorer.class));
     }
 
     @Configuration

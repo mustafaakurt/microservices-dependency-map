@@ -1,17 +1,27 @@
 package com.depmap.config;
 
+import com.depmap.merge.ConfidenceScorer;
+import com.depmap.merge.DependencyDeriver;
+import com.depmap.merge.MergeEngine;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 
-import com.depmap.merge.ConfidenceScorer;
-import com.depmap.merge.MergeEngine;
-
-/** Birleştirme motorunu konfigürasyondaki güven kurallarıyla kurar. */
+/** Birleştirme motorunu ve DEPENDS_ON türetmesini konfigürasyondaki güven kurallarıyla kurar. */
 @Configuration(proxyBeanMethods = false)
 public class MergeConfiguration {
 
     @Bean
-    MergeEngine mergeEngine(PlatformProperties properties) {
-        return new MergeEngine(new ConfidenceScorer(properties.confidenceRules()));
+    ConfidenceScorer confidenceScorer(PlatformProperties properties) {
+        return new ConfidenceScorer(properties.confidenceRules());
+    }
+
+    @Bean
+    MergeEngine mergeEngine(ConfidenceScorer confidenceScorer) {
+        return new MergeEngine(confidenceScorer);
+    }
+
+    @Bean
+    DependencyDeriver dependencyDeriver(PlatformProperties properties) {
+        return new DependencyDeriver(properties.confidenceRules().certainThreshold());
     }
 }

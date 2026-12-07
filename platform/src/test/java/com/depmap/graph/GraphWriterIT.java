@@ -107,8 +107,8 @@ class GraphWriterIT {
         writer().write(result, meta(), NOW);
 
         assertThat(nodesAfterFirst).containsKeys("Service", "Endpoint", "Topic");
-        assertThat(edgesAfterFirst).containsKeys("EXPOSES", "CALLS", "CALLS_ENDPOINT", "PUBLISHES", "CONSUMES",
-                "DEPENDS_ON");
+        // EXPOSES yalnızca StaticAdapter'dan gelir; bu veri setinde yoktur (edgePropertiesAndNodeKeysAreWritten sınar).
+        assertThat(edgesAfterFirst).containsKeys("CALLS", "CALLS_ENDPOINT", "PUBLISHES", "CONSUMES", "DEPENDS_ON");
         assertThat(nodeCounts()).isEqualTo(nodesAfterFirst);
         assertThat(edgeCounts()).isEqualTo(edgesAfterFirst);
         assertThat(snapshot()).isEqualTo(snapshotAfterFirst);
@@ -129,7 +129,10 @@ class GraphWriterIT {
 
     @Test
     void edgePropertiesAndNodeKeysAreWritten() {
-        writer().write(merge(allRecords(NOW), NOW), meta(), NOW);
+        List<RawRelation> records = new ArrayList<>(allRecords(NOW));
+        records.add(new RawRelation(RelationType.EXPOSES, NodeRef.service("account"),
+                NodeRef.endpoint("account GET /accounts/{accountId}/balance"), Source.STATIC, NOW));
+        writer().write(merge(records, NOW), meta(), NOW);
 
         GroundTruth.Relation call = GroundTruth.relations().stream()
                 .filter(r -> r.type() == RelationType.CALLS && r.expectedSources().contains("TRACE"))
@@ -153,11 +156,15 @@ class GraphWriterIT {
         assertThat(props.get("traceLastSeen")).isNotNull();
 
         Map<String, Object> endpoint = client.query("""
-                        MATCH (:Service)-[:EXPOSES]->(e:Endpoint)
+                        MATCH (:Service {name: 'account'})-[:EXPOSES]->(e:Endpoint)
                         RETURN e.key AS key, e.service AS service, e.method AS method, e.pathTemplate AS path
-                        LIMIT 1""").fetch().one().orElseThrow();
-        assertThat(endpoint.get("key")).isEqualTo(endpoint.get("service") + " " + endpoint.get("method") + " "
-                + endpoint.get("path"));
+                        """).fetch().one().orElseThrow();
+        assertThat(endpoint).containsEntry("key", "account GET /accounts/{id}/balance").containsEntry("service", "account")
+                .containsEntry("method", "GET").containsEntry("path", "/accounts/{id}/balance");
+        // Trace'te çağrılan endpoint ile statik olarak sunulan endpoint aynı düğümde buluşur.
+        assertThat(client.query("""
+                        MATCH (:Service)-[:CALLS_ENDPOINT]->(e:Endpoint)<-[:EXPOSES]-(:Service {name: 'account'})
+                        RETURN count(e) AS c""").fetchAs(Long.class).one()).hasValueSatisfying(c -> assertThat(c).isPositive());
         Map<String, Object> topic = client.query("""
                         MATCH (t:Topic {key: 'kafka:transfer.completed'})
                         RETURN t.broker AS broker, t.name AS name""").fetch().one().orElseThrow();
@@ -375,15 +382,21 @@ class GraphWriterIT {
         List<String> lines = new ArrayList<>();
         client.query("""
                         MATCH (n)
-                        RETURN labels(n)[0] + ' ' + coalesce(n.name, n.key) + ' '
-                               + toString([k IN keys(n) WHERE k <> $ignored | k + '=' + toString(n[k])]) AS line""")
-                .bind(ignoredProperty).to("ignored").fetchAs(String.class).all().forEach(lines::add);
+                        RETURN labels(n)[0] + ' ' + CASE WHEN n:Service THEN n.name ELSE n.key END AS id,
+                               properties(n) AS props""")
+                .fetch().all().forEach(r -> lines.add(r.get("id") + " " + render(r.get("props"), ignoredProperty)));
         client.query("""
                         MATCH (a)-[r]->(b)
-                        RETURN coalesce(a.name, a.key) + ' -' + type(r) + '-> ' + coalesce(b.name, b.key) + ' '
-                               + toString([k IN keys(r) WHERE k <> $ignored | k + '=' + toString(r[k])]) AS line""")
-                .bind(ignoredProperty).to("ignored").fetchAs(String.class).all().forEach(lines::add);
+                        RETURN a.name + ' -' + type(r) + '-> ' + CASE WHEN b:Service THEN b.name ELSE b.key END AS id,
+                               properties(r) AS props""")
+                .fetch().all().forEach(r -> lines.add(r.get("id") + " " + render(r.get("props"), ignoredProperty)));
         return lines.stream().sorted().toList();
+    }
+
+    private static String render(Object props, String ignoredProperty) {
+        Map<String, Object> sorted = new TreeMap<>((Map<String, Object>) props);
+        sorted.remove(ignoredProperty);
+        return sorted.toString();
     }
 
     private static Map<String, Object> dependsOn(String from, String to) {
