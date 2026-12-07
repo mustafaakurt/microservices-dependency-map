@@ -1,0 +1,76 @@
+package com.depmap.config;
+
+import java.nio.file.Path;
+import java.time.Duration;
+import java.util.Objects;
+
+import org.springframework.boot.context.properties.ConfigurationProperties;
+
+/**
+ * Platform ayarları (Mimari bölüm 9). Değerler application.yml üzerinden ortam değişkenlerinden
+ * gelir; varsayılanlar da orada durur, kodda sabit yoktur. Neo4j bağlantısı Spring'in kendi
+ * {@code spring.neo4j.*} ayarlarıyla verilir.
+ */
+@ConfigurationProperties(prefix = "depmap")
+public record PlatformProperties(
+        Tempo tempo,
+        StaticScan staticScan,
+        Catalog catalog,
+        Analysis analysis,
+        Ingest ingest) {
+
+    public PlatformProperties {
+        Objects.requireNonNull(tempo, "depmap.tempo");
+        Objects.requireNonNull(staticScan, "depmap.static-scan");
+        Objects.requireNonNull(catalog, "depmap.catalog");
+        Objects.requireNonNull(analysis, "depmap.analysis");
+        Objects.requireNonNull(ingest, "depmap.ingest");
+    }
+
+    /** TraceAdapter: Tempo adresi ve geriye dönük sorgu penceresi. */
+    public record Tempo(String url, Duration lookback) {
+        public Tempo {
+            Objects.requireNonNull(url, "depmap.tempo.url (TEMPO_URL)");
+            requirePositive(lookback, "depmap.tempo.lookback (TEMPO_LOOKBACK)");
+        }
+    }
+
+    /** StaticAdapter: taranacak repo kökü. */
+    public record StaticScan(Path repoRoot) {
+        public StaticScan {
+            Objects.requireNonNull(repoRoot, "depmap.static-scan.repo-root (STATIC_REPO_ROOT)");
+        }
+    }
+
+    /** Catalog ve Manual adapter dosyaları. */
+    public record Catalog(Path servicesFile, Path dependenciesFile) {
+        public Catalog {
+            Objects.requireNonNull(servicesFile, "depmap.catalog.services-file (SERVICES_YAML_PATH)");
+            Objects.requireNonNull(dependenciesFile, "depmap.catalog.dependencies-file (DEPENDENCIES_YAML_PATH)");
+        }
+    }
+
+    /** Analiz servisi: varsayılan etki derinliği. */
+    public record Analysis(int defaultDepth) {
+        public Analysis {
+            if (defaultDepth < 1) {
+                throw new IllegalArgumentException(
+                        "depmap.analysis.default-depth (ANALYSIS_DEFAULT_DEPTH) en az 1 olmalı: " + defaultDepth);
+            }
+        }
+    }
+
+    /** Zamanlayıcı: toplama periyodu. */
+    public record Ingest(Duration interval) {
+        public Ingest {
+            requirePositive(interval, "depmap.ingest.interval (INGEST_INTERVAL)");
+        }
+    }
+
+    private static void requirePositive(Duration value, String name) {
+        Objects.requireNonNull(value, name);
+        if (value.isNegative() || value.isZero()) {
+            throw new IllegalArgumentException(name + " pozitif olmalı: " + value);
+        }
+    }
+}
