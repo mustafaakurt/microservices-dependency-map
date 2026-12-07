@@ -1,0 +1,2671 @@
+{
+ "traces": [
+  {
+   "traceID": "73c3ecd3b7db5212142d21d64827ed9",
+   "rootServiceName": "<root span not yet received>",
+   "startTimeUnixNano": "1796670839407538430",
+   "durationMs": 3,
+   "spanSet": {
+    "spans": [
+     {
+      "spanID": "84aaa3c11b7907df",
+      "startTimeUnixNano": "1796670839408335735",
+      "durationNanos": "1845808",
+      "attributes": [
+       {
+        "key": "kind",
+        "value": {
+         "stringValue": "client"
+        }
+       }
+      ]
+     }
+    ],
+    "matched": 1
+   },
+   "spanSets": [
+    {
+     "spans": [
+      {
+       "spanID": "84aaa3c11b7907df",
+       "startTimeUnixNano": "1796670839408335735",
+       "durationNanos": "1845808",
+       "attributes": [
+        {
+         "key": "kind",
+         "value": {
+          "stringValue": "client"
+         }
+        }
+       ]
+      }
+     ],
+     "matched": 1
+    }
+   ],
+   "serviceStats": {
+    "account": {
+     "spanCount": 2
+    }
+   }
+  },
+  {
+   "traceID": "1702ddf2574aa57f1f00cc8ceda8862f",
+   "rootServiceName": "channel-api",
+   "rootTraceName": "GET /api/customers/{id}",
+   "startTimeUnixNano": "1796670836364239601",
+   "durationMs": 11,
+   "spanSet": {
+    "spans": [
+     {
+      "spanID": "71aa7a4a3069f8dc",
+      "startTimeUnixNano": "1796670836367584228",
+      "durationNanos": "4171579",
+      "attributes": [
+       {
+        "key": "kind",
+        "value": {
+         "stringValue": "client"
+        }
+       }
+      ]
+     },
+     {
+      "spanID": "05d6b2ac55903516",
+      "startTimeUnixNano": "1796670836365215535",
+      "durationNanos": "8920661",
+      "attributes": [
+       {
+        "key": "kind",
+        "value": {
+         "stringValue": "client"
+        }
+       }
+      ]
+     }
+    ],
+    "matched": 2
+   },
+   "spanSets": [
+    {
+     "spans": [
+      {
+       "spanID": "71aa7a4a3069f8dc",
+       "startTimeUnixNano": "1796670836367584228",
+       "durationNanos": "4171579",
+       "attributes": [
+        {
+         "key": "kind",
+         "value": {
+          "stringValue": "client"
+         }
+        }
+       ]
+      },
+      {
+       "spanID": "05d6b2ac55903516",
+       "startTimeUnixNano": "1796670836365215535",
+       "durationNanos": "8920661",
+       "attributes": [
+        {
+         "key": "kind",
+         "value": {
+          "stringValue": "client"
+         }
+        }
+       ]
+      }
+     ],
+     "matched": 2
+    }
+   ],
+   "serviceStats": {
+    "account": {
+     "spanCount": 1
+    },
+    "channel-api": {
+     "spanCount": 2
+    },
+    "customer": {
+     "spanCount": 2
+    }
+   }
+  },
+  {
+   "traceID": "b146d71dc112f47581ec7ec3cc974b9",
+   "rootServiceName": "channel-api",
+   "rootTraceName": "GET /api/accounts/{id}/balance",
+   "startTimeUnixNano": "1796670833365262971",
+   "durationMs": 9,
+   "spanSet": {
+    "spans": [
+     {
+      "spanID": "0746180c5e8851d5",
+      "startTimeUnixNano": "1796670833365917285",
+      "durationNanos": "6957572",
+      "attributes": [
+       {
+        "key": "kind",
+        "value": {
+         "stringValue": "client"
+        }
+       }
+      ]
+     },
+     {
+      "spanID": "feed109301c0c68a",
+      "startTimeUnixNano": "1796670833369065086",
+      "durationNanos": "1736714",
+      "attributes": [
+       {
+        "key": "kind",
+        "value": {
+         "stringValue": "client"
+        }
+       }
+      ]
+     }
+    ],
+    "matched": 2
+   },
+   "spanSets": [
+    {
+     "spans": [
+      {
+       "spanID": "0746180c5e8851d5",
+       "startTimeUnixNano": "1796670833365917285",
+       "durationNanos": "6957572",
+       "attributes": [
+        {
+         "key": "kind",
+         "value": {
+          "stringValue": "client"
+         }
+        }
+       ]
+      },
+      {
+       "spanID": "feed109301c0c68a",
+       "startTimeUnixNano": "1796670833369065086",
+       "durationNanos": "1736714",
+       "attributes": [
+        {
+         "key": "kind",
+         "value": {
+          "stringValue": "client"
+         }
+        }
+       ]
+      }
+     ],
+     "matched": 2
+    }
+   ],
+   "serviceStats": {
+    "account": {
+     "spanCount": 2
+    },
+    "channel-api": {
+     "spanCount": 2
+    },
+    "customer": {
+     "spanCount": 1
+    }
+   }
+  },
+  {
+   "traceID": "9986604b6c884f69ffcb5cc93bde6f5b",
+   "rootServiceName": "<root span not yet received>",
+   "startTimeUnixNano": "1796670830401832675",
+   "spanSet": {
+    "spans": [
+     {
+      "spanID": "f85a6bc871e0aabd",
+      "startTimeUnixNano": "1796670830401832675",
+      "durationNanos": "645487",
+      "attributes": [
+       {
+        "key": "kind",
+        "value": {
+         "stringValue": "consumer"
+        }
+       }
+      ]
+     }
+    ],
+    "matched": 1
+   },
+   "spanSets": [
+    {
+     "spans": [
+      {
+       "spanID": "f85a6bc871e0aabd",
+       "startTimeUnixNano": "1796670830401832675",
+       "durationNanos": "645487",
+       "attributes": [
+        {
+         "key": "kind",
+         "value": {
+          "stringValue": "consumer"
+         }
+        }
+       ]
+      }
+     ],
+     "matched": 1
+    }
+   ],
+   "serviceStats": {
+    "notification": {
+     "spanCount": 1
+    }
+   }
+  },
+  {
+   "traceID": "2e027ab6f72b3f2d915d4cafb550650",
+   "rootServiceName": "channel-api",
+   "rootTraceName": "GET /api/customers/{id}",
+   "startTimeUnixNano": "1796670829363408537",
+   "durationMs": 104,
+   "spanSet": {
+    "spans": [
+     {
+      "spanID": "9e2b86b76bd09e97",
+      "startTimeUnixNano": "1796670829365891983",
+      "durationNanos": "96997971",
+      "attributes": [
+       {
+        "key": "kind",
+        "value": {
+         "stringValue": "client"
+        }
+       }
+      ]
+     },
+     {
+      "spanID": "968e40ec7daaf56d",
+      "startTimeUnixNano": "1796670829364382538",
+      "durationNanos": "101434367",
+      "attributes": [
+       {
+        "key": "kind",
+        "value": {
+         "stringValue": "client"
+        }
+       }
+      ]
+     }
+    ],
+    "matched": 2
+   },
+   "spanSets": [
+    {
+     "spans": [
+      {
+       "spanID": "9e2b86b76bd09e97",
+       "startTimeUnixNano": "1796670829365891983",
+       "durationNanos": "96997971",
+       "attributes": [
+        {
+         "key": "kind",
+         "value": {
+          "stringValue": "client"
+         }
+        }
+       ]
+      },
+      {
+       "spanID": "968e40ec7daaf56d",
+       "startTimeUnixNano": "1796670829364382538",
+       "durationNanos": "101434367",
+       "attributes": [
+        {
+         "key": "kind",
+         "value": {
+          "stringValue": "client"
+         }
+        }
+       ]
+      }
+     ],
+     "matched": 2
+    }
+   ],
+   "serviceStats": {
+    "channel-api": {
+     "spanCount": 2
+    },
+    "customer": {
+     "spanCount": 2
+    }
+   }
+  },
+  {
+   "traceID": "83b01cc70f5d7b18d2bf193b5981a324",
+   "rootServiceName": "channel-api",
+   "rootTraceName": "GET /api/accounts/{id}/balance",
+   "startTimeUnixNano": "1796670828364983797",
+   "durationMs": 8,
+   "spanSet": {
+    "spans": [
+     {
+      "spanID": "cb75ebbf03c482fc",
+      "startTimeUnixNano": "1796670828365824581",
+      "durationNanos": "5912656",
+      "attributes": [
+       {
+        "key": "kind",
+        "value": {
+         "stringValue": "client"
+        }
+       }
+      ]
+     },
+     {
+      "spanID": "7cbe3193f8953645",
+      "startTimeUnixNano": "1796670828367144880",
+      "durationNanos": "3326348",
+      "attributes": [
+       {
+        "key": "kind",
+        "value": {
+         "stringValue": "client"
+        }
+       }
+      ]
+     }
+    ],
+    "matched": 2
+   },
+   "spanSets": [
+    {
+     "spans": [
+      {
+       "spanID": "cb75ebbf03c482fc",
+       "startTimeUnixNano": "1796670828365824581",
+       "durationNanos": "5912656",
+       "attributes": [
+        {
+         "key": "kind",
+         "value": {
+          "stringValue": "client"
+         }
+        }
+       ]
+      },
+      {
+       "spanID": "7cbe3193f8953645",
+       "startTimeUnixNano": "1796670828367144880",
+       "durationNanos": "3326348",
+       "attributes": [
+        {
+         "key": "kind",
+         "value": {
+          "stringValue": "client"
+         }
+        }
+       ]
+      }
+     ],
+     "matched": 2
+    }
+   ],
+   "serviceStats": {
+    "account": {
+     "spanCount": 2
+    },
+    "channel-api": {
+     "spanCount": 2
+    }
+   }
+  },
+  {
+   "traceID": "9d741a6158b5d580492d7aaaa02361a4",
+   "rootServiceName": "channel-api",
+   "rootTraceName": "POST /api/transfers",
+   "startTimeUnixNano": "1796670828364983692",
+   "durationMs": 29,
+   "spanSet": {
+    "spans": [
+     {
+      "spanID": "8e0677380f855628",
+      "startTimeUnixNano": "1796670828367552494",
+      "durationNanos": "19942565",
+      "attributes": [
+       {
+        "key": "kind",
+        "value": {
+         "stringValue": "client"
+        }
+       }
+      ]
+     },
+     {
+      "spanID": "3286d480f2f12a14",
+      "startTimeUnixNano": "1796670828393575140",
+      "durationNanos": "561145",
+      "attributes": [
+       {
+        "key": "kind",
+        "value": {
+         "stringValue": "consumer"
+        }
+       }
+      ]
+     },
+     {
+      "spanID": "8f24a58e3ee26969",
+      "startTimeUnixNano": "1796670828381573871",
+      "durationNanos": "2738098",
+      "attributes": [
+       {
+        "key": "kind",
+        "value": {
+         "stringValue": "client"
+        }
+       }
+      ]
+     }
+    ],
+    "matched": 3
+   },
+   "spanSets": [
+    {
+     "spans": [
+      {
+       "spanID": "8e0677380f855628",
+       "startTimeUnixNano": "1796670828367552494",
+       "durationNanos": "19942565",
+       "attributes": [
+        {
+         "key": "kind",
+         "value": {
+          "stringValue": "client"
+         }
+        }
+       ]
+      },
+      {
+       "spanID": "3286d480f2f12a14",
+       "startTimeUnixNano": "1796670828393575140",
+       "durationNanos": "561145",
+       "attributes": [
+        {
+         "key": "kind",
+         "value": {
+          "stringValue": "consumer"
+         }
+        }
+       ]
+      },
+      {
+       "spanID": "8f24a58e3ee26969",
+       "startTimeUnixNano": "1796670828381573871",
+       "durationNanos": "2738098",
+       "attributes": [
+        {
+         "key": "kind",
+         "value": {
+          "stringValue": "client"
+         }
+        }
+       ]
+      }
+     ],
+     "matched": 3
+    }
+   ],
+   "serviceStats": {
+    "account": {
+     "spanCount": 2
+    },
+    "channel-api": {
+     "spanCount": 2
+    },
+    "notification": {
+     "spanCount": 1
+    }
+   }
+  },
+  {
+   "traceID": "353fc2c31ff327868ec04fb2ae45b96",
+   "rootServiceName": "channel-api",
+   "rootTraceName": "GET /api/customers/{id}",
+   "startTimeUnixNano": "1796670827364566604",
+   "durationMs": 8,
+   "spanSet": {
+    "spans": [
+     {
+      "spanID": "6180b5fc07588bd6",
+      "startTimeUnixNano": "1796670827365437876",
+      "durationNanos": "5397434",
+      "attributes": [
+       {
+        "key": "kind",
+        "value": {
+         "stringValue": "client"
+        }
+       }
+      ]
+     }
+    ],
+    "matched": 1
+   },
+   "spanSets": [
+    {
+     "spans": [
+      {
+       "spanID": "6180b5fc07588bd6",
+       "startTimeUnixNano": "1796670827365437876",
+       "durationNanos": "5397434",
+       "attributes": [
+        {
+         "key": "kind",
+         "value": {
+          "stringValue": "client"
+         }
+        }
+       ]
+      }
+     ],
+     "matched": 1
+    }
+   ],
+   "serviceStats": {
+    "account": {
+     "spanCount": 1
+    },
+    "channel-api": {
+     "spanCount": 2
+    },
+    "customer": {
+     "spanCount": 2
+    }
+   }
+  },
+  {
+   "traceID": "6a86bc0a7f2d08ed0f8bb9845c124dd8",
+   "rootServiceName": "channel-api",
+   "rootTraceName": "GET /api/customers/{id}",
+   "startTimeUnixNano": "1796670827364381382",
+   "durationMs": 9,
+   "spanSet": {
+    "spans": [
+     {
+      "spanID": "79814d9cb9a7b162",
+      "startTimeUnixNano": "1796670827365437840",
+      "durationNanos": "6366060",
+      "attributes": [
+       {
+        "key": "kind",
+        "value": {
+         "stringValue": "client"
+        }
+       }
+      ]
+     }
+    ],
+    "matched": 1
+   },
+   "spanSets": [
+    {
+     "spans": [
+      {
+       "spanID": "79814d9cb9a7b162",
+       "startTimeUnixNano": "1796670827365437840",
+       "durationNanos": "6366060",
+       "attributes": [
+        {
+         "key": "kind",
+         "value": {
+          "stringValue": "client"
+         }
+        }
+       ]
+      }
+     ],
+     "matched": 1
+    }
+   ],
+   "serviceStats": {
+    "account": {
+     "spanCount": 1
+    },
+    "channel-api": {
+     "spanCount": 2
+    }
+   }
+  },
+  {
+   "traceID": "c934fe16fe7da6479f9cbdea9d1bbe7a",
+   "rootServiceName": "channel-api",
+   "rootTraceName": "POST /api/transfers",
+   "startTimeUnixNano": "1796670826364496564",
+   "durationMs": 41,
+   "spanSet": {
+    "spans": [
+     {
+      "spanID": "07517c8e2891751d",
+      "startTimeUnixNano": "1796670826398317414",
+      "durationNanos": "5744648",
+      "attributes": [
+       {
+        "key": "kind",
+        "value": {
+         "stringValue": "consumer"
+        }
+       }
+      ]
+     },
+     {
+      "spanID": "6a87d20b7175731f",
+      "startTimeUnixNano": "1796670826399081178",
+      "durationNanos": "4499210",
+      "attributes": [
+       {
+        "key": "kind",
+        "value": {
+         "stringValue": "producer"
+        }
+       }
+      ]
+     },
+     {
+      "spanID": "a3b04ec78a1eac0e",
+      "startTimeUnixNano": "1796670826366792616",
+      "durationNanos": "27329105",
+      "attributes": [
+       {
+        "key": "kind",
+        "value": {
+         "stringValue": "client"
+        }
+       }
+      ]
+     }
+    ],
+    "matched": 9
+   },
+   "spanSets": [
+    {
+     "spans": [
+      {
+       "spanID": "07517c8e2891751d",
+       "startTimeUnixNano": "1796670826398317414",
+       "durationNanos": "5744648",
+       "attributes": [
+        {
+         "key": "kind",
+         "value": {
+          "stringValue": "consumer"
+         }
+        }
+       ]
+      },
+      {
+       "spanID": "6a87d20b7175731f",
+       "startTimeUnixNano": "1796670826399081178",
+       "durationNanos": "4499210",
+       "attributes": [
+        {
+         "key": "kind",
+         "value": {
+          "stringValue": "producer"
+         }
+        }
+       ]
+      },
+      {
+       "spanID": "a3b04ec78a1eac0e",
+       "startTimeUnixNano": "1796670826366792616",
+       "durationNanos": "27329105",
+       "attributes": [
+        {
+         "key": "kind",
+         "value": {
+          "stringValue": "client"
+         }
+        }
+       ]
+      }
+     ],
+     "matched": 9
+    }
+   ],
+   "serviceStats": {
+    "account": {
+     "spanCount": 2
+    },
+    "channel-api": {
+     "spanCount": 2
+    },
+    "customer": {
+     "spanCount": 2
+    },
+    "fraud": {
+     "spanCount": 2
+    },
+    "ledger": {
+     "spanCount": 2
+    },
+    "notification": {
+     "spanCount": 1
+    },
+    "transfer": {
+     "spanCount": 4
+    }
+   }
+  },
+  {
+   "traceID": "79195250d0d12241c9d4fef97b3084c9",
+   "rootServiceName": "channel-api",
+   "rootTraceName": "GET /api/customers/{id}",
+   "startTimeUnixNano": "1796670826364204512",
+   "durationMs": 13,
+   "spanSet": {
+    "spans": [
+     {
+      "spanID": "3e0c91e9641132a1",
+      "startTimeUnixNano": "1796670826368921165",
+      "durationNanos": "5470454",
+      "attributes": [
+       {
+        "key": "kind",
+        "value": {
+         "stringValue": "client"
+        }
+       }
+      ]
+     },
+     {
+      "spanID": "bf4546001154a448",
+      "startTimeUnixNano": "1796670826366374731",
+      "durationNanos": "9602588",
+      "attributes": [
+       {
+        "key": "kind",
+        "value": {
+         "stringValue": "client"
+        }
+       }
+      ]
+     }
+    ],
+    "matched": 2
+   },
+   "spanSets": [
+    {
+     "spans": [
+      {
+       "spanID": "3e0c91e9641132a1",
+       "startTimeUnixNano": "1796670826368921165",
+       "durationNanos": "5470454",
+       "attributes": [
+        {
+         "key": "kind",
+         "value": {
+          "stringValue": "client"
+         }
+        }
+       ]
+      },
+      {
+       "spanID": "bf4546001154a448",
+       "startTimeUnixNano": "1796670826366374731",
+       "durationNanos": "9602588",
+       "attributes": [
+        {
+         "key": "kind",
+         "value": {
+          "stringValue": "client"
+         }
+        }
+       ]
+      }
+     ],
+     "matched": 2
+    }
+   ],
+   "serviceStats": {
+    "account": {
+     "spanCount": 1
+    },
+    "channel-api": {
+     "spanCount": 2
+    },
+    "customer": {
+     "spanCount": 2
+    }
+   }
+  },
+  {
+   "traceID": "1995f14ba4b3155a3a6f669683148b54",
+   "rootServiceName": "channel-api",
+   "rootTraceName": "POST /api/transfers",
+   "startTimeUnixNano": "1796670825364402803",
+   "durationMs": 34,
+   "spanSet": {
+    "spans": [
+     {
+      "spanID": "43e8ff02a33bd388",
+      "startTimeUnixNano": "1796670825393435143",
+      "durationNanos": "4016102",
+      "attributes": [
+       {
+        "key": "kind",
+        "value": {
+         "stringValue": "consumer"
+        }
+       }
+      ]
+     },
+     {
+      "spanID": "9698deacadea280f",
+      "startTimeUnixNano": "1796670825394562665",
+      "durationNanos": "2361704",
+      "attributes": [
+       {
+        "key": "kind",
+        "value": {
+         "stringValue": "producer"
+        }
+       }
+      ]
+     },
+     {
+      "spanID": "d576028017e0a4bd",
+      "startTimeUnixNano": "1796670825367025910",
+      "durationNanos": "24084380",
+      "attributes": [
+       {
+        "key": "kind",
+        "value": {
+         "stringValue": "client"
+        }
+       }
+      ]
+     }
+    ],
+    "matched": 9
+   },
+   "spanSets": [
+    {
+     "spans": [
+      {
+       "spanID": "43e8ff02a33bd388",
+       "startTimeUnixNano": "1796670825393435143",
+       "durationNanos": "4016102",
+       "attributes": [
+        {
+         "key": "kind",
+         "value": {
+          "stringValue": "consumer"
+         }
+        }
+       ]
+      },
+      {
+       "spanID": "9698deacadea280f",
+       "startTimeUnixNano": "1796670825394562665",
+       "durationNanos": "2361704",
+       "attributes": [
+        {
+         "key": "kind",
+         "value": {
+          "stringValue": "producer"
+         }
+        }
+       ]
+      },
+      {
+       "spanID": "d576028017e0a4bd",
+       "startTimeUnixNano": "1796670825367025910",
+       "durationNanos": "24084380",
+       "attributes": [
+        {
+         "key": "kind",
+         "value": {
+          "stringValue": "client"
+         }
+        }
+       ]
+      }
+     ],
+     "matched": 9
+    }
+   ],
+   "serviceStats": {
+    "account": {
+     "spanCount": 2
+    },
+    "channel-api": {
+     "spanCount": 2
+    },
+    "customer": {
+     "spanCount": 2
+    },
+    "fraud": {
+     "spanCount": 2
+    },
+    "ledger": {
+     "spanCount": 2
+    },
+    "notification": {
+     "spanCount": 1
+    },
+    "transfer": {
+     "spanCount": 4
+    }
+   }
+  },
+  {
+   "traceID": "2c0f342209af796fd52bd708e62769af",
+   "rootServiceName": "channel-api",
+   "rootTraceName": "POST /api/transfers",
+   "startTimeUnixNano": "1796670825364091186",
+   "durationMs": 39,
+   "spanSet": {
+    "spans": [
+     {
+      "spanID": "c5fafc9a5f28ed56",
+      "startTimeUnixNano": "1796670825397640789",
+      "durationNanos": "3927990",
+      "attributes": [
+       {
+        "key": "kind",
+        "value": {
+         "stringValue": "consumer"
+        }
+       }
+      ]
+     },
+     {
+      "spanID": "66fa914fae3fa1a8",
+      "startTimeUnixNano": "1796670825398188768",
+      "durationNanos": "2926829",
+      "attributes": [
+       {
+        "key": "kind",
+        "value": {
+         "stringValue": "producer"
+        }
+       }
+      ]
+     },
+     {
+      "spanID": "7ec9a4ac46952c44",
+      "startTimeUnixNano": "1796670825366492780",
+      "durationNanos": "23776140",
+      "attributes": [
+       {
+        "key": "kind",
+        "value": {
+         "stringValue": "client"
+        }
+       }
+      ]
+     }
+    ],
+    "matched": 9
+   },
+   "spanSets": [
+    {
+     "spans": [
+      {
+       "spanID": "c5fafc9a5f28ed56",
+       "startTimeUnixNano": "1796670825397640789",
+       "durationNanos": "3927990",
+       "attributes": [
+        {
+         "key": "kind",
+         "value": {
+          "stringValue": "consumer"
+         }
+        }
+       ]
+      },
+      {
+       "spanID": "66fa914fae3fa1a8",
+       "startTimeUnixNano": "1796670825398188768",
+       "durationNanos": "2926829",
+       "attributes": [
+        {
+         "key": "kind",
+         "value": {
+          "stringValue": "producer"
+         }
+        }
+       ]
+      },
+      {
+       "spanID": "7ec9a4ac46952c44",
+       "startTimeUnixNano": "1796670825366492780",
+       "durationNanos": "23776140",
+       "attributes": [
+        {
+         "key": "kind",
+         "value": {
+          "stringValue": "client"
+         }
+        }
+       ]
+      }
+     ],
+     "matched": 9
+    }
+   ],
+   "serviceStats": {
+    "account": {
+     "spanCount": 2
+    },
+    "channel-api": {
+     "spanCount": 2
+    },
+    "customer": {
+     "spanCount": 2
+    },
+    "fraud": {
+     "spanCount": 2
+    },
+    "ledger": {
+     "spanCount": 2
+    },
+    "notification": {
+     "spanCount": 1
+    },
+    "transfer": {
+     "spanCount": 4
+    }
+   }
+  },
+  {
+   "traceID": "16bc4aaa13715a164cafb2f55d892ea5",
+   "rootServiceName": "channel-api",
+   "rootTraceName": "POST /api/transfers",
+   "startTimeUnixNano": "1796670824364842493",
+   "durationMs": 44,
+   "spanSet": {
+    "spans": [
+     {
+      "spanID": "47681803b87c9ec8",
+      "startTimeUnixNano": "1796670824401284091",
+      "durationNanos": "5421762",
+      "attributes": [
+       {
+        "key": "kind",
+        "value": {
+         "stringValue": "consumer"
+        }
+       }
+      ]
+     },
+     {
+      "spanID": "e40e4d58a5e90d00",
+      "startTimeUnixNano": "1796670824403090508",
+      "durationNanos": "2877782",
+      "attributes": [
+       {
+        "key": "kind",
+        "value": {
+         "stringValue": "producer"
+        }
+       }
+      ]
+     },
+     {
+      "spanID": "18059ae498afab99",
+      "startTimeUnixNano": "1796670824366690006",
+      "durationNanos": "27038571",
+      "attributes": [
+       {
+        "key": "kind",
+        "value": {
+         "stringValue": "client"
+        }
+       }
+      ]
+     }
+    ],
+    "matched": 9
+   },
+   "spanSets": [
+    {
+     "spans": [
+      {
+       "spanID": "47681803b87c9ec8",
+       "startTimeUnixNano": "1796670824401284091",
+       "durationNanos": "5421762",
+       "attributes": [
+        {
+         "key": "kind",
+         "value": {
+          "stringValue": "consumer"
+         }
+        }
+       ]
+      },
+      {
+       "spanID": "e40e4d58a5e90d00",
+       "startTimeUnixNano": "1796670824403090508",
+       "durationNanos": "2877782",
+       "attributes": [
+        {
+         "key": "kind",
+         "value": {
+          "stringValue": "producer"
+         }
+        }
+       ]
+      },
+      {
+       "spanID": "18059ae498afab99",
+       "startTimeUnixNano": "1796670824366690006",
+       "durationNanos": "27038571",
+       "attributes": [
+        {
+         "key": "kind",
+         "value": {
+          "stringValue": "client"
+         }
+        }
+       ]
+      }
+     ],
+     "matched": 9
+    }
+   ],
+   "serviceStats": {
+    "account": {
+     "spanCount": 2
+    },
+    "channel-api": {
+     "spanCount": 2
+    },
+    "customer": {
+     "spanCount": 2
+    },
+    "fraud": {
+     "spanCount": 2
+    },
+    "ledger": {
+     "spanCount": 2
+    },
+    "notification": {
+     "spanCount": 1
+    },
+    "transfer": {
+     "spanCount": 4
+    }
+   }
+  },
+  {
+   "traceID": "98c2983c1cd4c8d7793768ffe5ec52b5",
+   "rootServiceName": "channel-api",
+   "rootTraceName": "POST /api/transfers",
+   "startTimeUnixNano": "1796670824363701352",
+   "durationMs": 34,
+   "spanSet": {
+    "spans": [
+     {
+      "spanID": "78a9af5286d1a478",
+      "startTimeUnixNano": "1796670824391943721",
+      "durationNanos": "4611909",
+      "attributes": [
+       {
+        "key": "kind",
+        "value": {
+         "stringValue": "consumer"
+        }
+       }
+      ]
+     },
+     {
+      "spanID": "eacb857aa9257115",
+      "startTimeUnixNano": "1796670824393086788",
+      "durationNanos": "2619537",
+      "attributes": [
+       {
+        "key": "kind",
+        "value": {
+         "stringValue": "producer"
+        }
+       }
+      ]
+     },
+     {
+      "spanID": "b8d934fef623dce6",
+      "startTimeUnixNano": "1796670824367685256",
+      "durationNanos": "22523913",
+      "attributes": [
+       {
+        "key": "kind",
+        "value": {
+         "stringValue": "client"
+        }
+       }
+      ]
+     }
+    ],
+    "matched": 9
+   },
+   "spanSets": [
+    {
+     "spans": [
+      {
+       "spanID": "78a9af5286d1a478",
+       "startTimeUnixNano": "1796670824391943721",
+       "durationNanos": "4611909",
+       "attributes": [
+        {
+         "key": "kind",
+         "value": {
+          "stringValue": "consumer"
+         }
+        }
+       ]
+      },
+      {
+       "spanID": "eacb857aa9257115",
+       "startTimeUnixNano": "1796670824393086788",
+       "durationNanos": "2619537",
+       "attributes": [
+        {
+         "key": "kind",
+         "value": {
+          "stringValue": "producer"
+         }
+        }
+       ]
+      },
+      {
+       "spanID": "b8d934fef623dce6",
+       "startTimeUnixNano": "1796670824367685256",
+       "durationNanos": "22523913",
+       "attributes": [
+        {
+         "key": "kind",
+         "value": {
+          "stringValue": "client"
+         }
+        }
+       ]
+      }
+     ],
+     "matched": 9
+    }
+   ],
+   "serviceStats": {
+    "account": {
+     "spanCount": 2
+    },
+    "channel-api": {
+     "spanCount": 2
+    },
+    "customer": {
+     "spanCount": 2
+    },
+    "fraud": {
+     "spanCount": 2
+    },
+    "ledger": {
+     "spanCount": 2
+    },
+    "notification": {
+     "spanCount": 1
+    },
+    "transfer": {
+     "spanCount": 4
+    }
+   }
+  },
+  {
+   "traceID": "357b017e03bcc3279ed460f16731fa3d",
+   "rootServiceName": "channel-api",
+   "rootTraceName": "POST /api/transfers",
+   "startTimeUnixNano": "1796670823363715134",
+   "durationMs": 38,
+   "spanSet": {
+    "spans": [
+     {
+      "spanID": "b8bb272e0479fb0d",
+      "startTimeUnixNano": "1796670823396664145",
+      "durationNanos": "3389909",
+      "attributes": [
+       {
+        "key": "kind",
+        "value": {
+         "stringValue": "consumer"
+        }
+       }
+      ]
+     },
+     {
+      "spanID": "af71a5a4b52c6104",
+      "startTimeUnixNano": "1796670823397088386",
+      "durationNanos": "2457444",
+      "attributes": [
+       {
+        "key": "kind",
+        "value": {
+         "stringValue": "producer"
+        }
+       }
+      ]
+     },
+     {
+      "spanID": "5e15296efd8cc535",
+      "startTimeUnixNano": "1796670823365456742",
+      "durationNanos": "28011799",
+      "attributes": [
+       {
+        "key": "kind",
+        "value": {
+         "stringValue": "client"
+        }
+       }
+      ]
+     }
+    ],
+    "matched": 9
+   },
+   "spanSets": [
+    {
+     "spans": [
+      {
+       "spanID": "b8bb272e0479fb0d",
+       "startTimeUnixNano": "1796670823396664145",
+       "durationNanos": "3389909",
+       "attributes": [
+        {
+         "key": "kind",
+         "value": {
+          "stringValue": "consumer"
+         }
+        }
+       ]
+      },
+      {
+       "spanID": "af71a5a4b52c6104",
+       "startTimeUnixNano": "1796670823397088386",
+       "durationNanos": "2457444",
+       "attributes": [
+        {
+         "key": "kind",
+         "value": {
+          "stringValue": "producer"
+         }
+        }
+       ]
+      },
+      {
+       "spanID": "5e15296efd8cc535",
+       "startTimeUnixNano": "1796670823365456742",
+       "durationNanos": "28011799",
+       "attributes": [
+        {
+         "key": "kind",
+         "value": {
+          "stringValue": "client"
+         }
+        }
+       ]
+      }
+     ],
+     "matched": 9
+    }
+   ],
+   "serviceStats": {
+    "account": {
+     "spanCount": 2
+    },
+    "channel-api": {
+     "spanCount": 2
+    },
+    "customer": {
+     "spanCount": 2
+    },
+    "fraud": {
+     "spanCount": 2
+    },
+    "ledger": {
+     "spanCount": 2
+    },
+    "notification": {
+     "spanCount": 1
+    },
+    "transfer": {
+     "spanCount": 4
+    }
+   }
+  },
+  {
+   "traceID": "a157a983c5f9976b62737e4f0cf42a67",
+   "rootServiceName": "channel-api",
+   "rootTraceName": "POST /api/transfers",
+   "startTimeUnixNano": "1796670823363708881",
+   "durationMs": 52,
+   "spanSet": {
+    "spans": [
+     {
+      "spanID": "ee05d4f3156d7c88",
+      "startTimeUnixNano": "1796670823411730746",
+      "durationNanos": "3313258",
+      "attributes": [
+       {
+        "key": "kind",
+        "value": {
+         "stringValue": "consumer"
+        }
+       }
+      ]
+     },
+     {
+      "spanID": "4f3abd8bda5650fe",
+      "startTimeUnixNano": "1796670823412190344",
+      "durationNanos": "2045405",
+      "attributes": [
+       {
+        "key": "kind",
+        "value": {
+         "stringValue": "producer"
+        }
+       }
+      ]
+     },
+     {
+      "spanID": "ed2f430e107014ed",
+      "startTimeUnixNano": "1796670823365262952",
+      "durationNanos": "43961811",
+      "attributes": [
+       {
+        "key": "kind",
+        "value": {
+         "stringValue": "client"
+        }
+       }
+      ]
+     }
+    ],
+    "matched": 9
+   },
+   "spanSets": [
+    {
+     "spans": [
+      {
+       "spanID": "ee05d4f3156d7c88",
+       "startTimeUnixNano": "1796670823411730746",
+       "durationNanos": "3313258",
+       "attributes": [
+        {
+         "key": "kind",
+         "value": {
+          "stringValue": "consumer"
+         }
+        }
+       ]
+      },
+      {
+       "spanID": "4f3abd8bda5650fe",
+       "startTimeUnixNano": "1796670823412190344",
+       "durationNanos": "2045405",
+       "attributes": [
+        {
+         "key": "kind",
+         "value": {
+          "stringValue": "producer"
+         }
+        }
+       ]
+      },
+      {
+       "spanID": "ed2f430e107014ed",
+       "startTimeUnixNano": "1796670823365262952",
+       "durationNanos": "43961811",
+       "attributes": [
+        {
+         "key": "kind",
+         "value": {
+          "stringValue": "client"
+         }
+        }
+       ]
+      }
+     ],
+     "matched": 9
+    }
+   ],
+   "serviceStats": {
+    "account": {
+     "spanCount": 2
+    },
+    "channel-api": {
+     "spanCount": 2
+    },
+    "customer": {
+     "spanCount": 2
+    },
+    "fraud": {
+     "spanCount": 2
+    },
+    "ledger": {
+     "spanCount": 2
+    },
+    "notification": {
+     "spanCount": 1
+    },
+    "transfer": {
+     "spanCount": 4
+    }
+   }
+  },
+  {
+   "traceID": "b7cdd365aefc6e1ed12f68d622e14621",
+   "rootServiceName": "channel-api",
+   "rootTraceName": "GET /api/customers/{id}",
+   "startTimeUnixNano": "1796670822364367689",
+   "durationMs": 13,
+   "spanSet": {
+    "spans": [
+     {
+      "spanID": "b97e69d7f1cbb261",
+      "startTimeUnixNano": "1796670822368663863",
+      "durationNanos": "5654511",
+      "attributes": [
+       {
+        "key": "kind",
+        "value": {
+         "stringValue": "client"
+        }
+       }
+      ]
+     },
+     {
+      "spanID": "433bd6a29a244e0b",
+      "startTimeUnixNano": "1796670822365343744",
+      "durationNanos": "10413753",
+      "attributes": [
+       {
+        "key": "kind",
+        "value": {
+         "stringValue": "client"
+        }
+       }
+      ]
+     }
+    ],
+    "matched": 2
+   },
+   "spanSets": [
+    {
+     "spans": [
+      {
+       "spanID": "b97e69d7f1cbb261",
+       "startTimeUnixNano": "1796670822368663863",
+       "durationNanos": "5654511",
+       "attributes": [
+        {
+         "key": "kind",
+         "value": {
+          "stringValue": "client"
+         }
+        }
+       ]
+      },
+      {
+       "spanID": "433bd6a29a244e0b",
+       "startTimeUnixNano": "1796670822365343744",
+       "durationNanos": "10413753",
+       "attributes": [
+        {
+         "key": "kind",
+         "value": {
+          "stringValue": "client"
+         }
+        }
+       ]
+      }
+     ],
+     "matched": 2
+    }
+   ],
+   "serviceStats": {
+    "account": {
+     "spanCount": 1
+    },
+    "channel-api": {
+     "spanCount": 2
+    },
+    "customer": {
+     "spanCount": 2
+    }
+   }
+  },
+  {
+   "traceID": "e76e7b7625a31b5906e59beea4f10b42",
+   "rootServiceName": "channel-api",
+   "rootTraceName": "POST /api/transfers",
+   "startTimeUnixNano": "1796670822364256278",
+   "durationMs": 123,
+   "spanSet": {
+    "spans": [
+     {
+      "spanID": "cc1aa822cfae848c",
+      "startTimeUnixNano": "1796670822397645267",
+      "durationNanos": "89914971",
+      "attributes": [
+       {
+        "key": "kind",
+        "value": {
+         "stringValue": "consumer"
+        }
+       }
+      ]
+     },
+     {
+      "spanID": "b34eaa83979843bb",
+      "startTimeUnixNano": "1796670822398059776",
+      "durationNanos": "88720594",
+      "attributes": [
+       {
+        "key": "kind",
+        "value": {
+         "stringValue": "producer"
+        }
+       }
+      ]
+     },
+     {
+      "spanID": "19f762c4e3ec7e1c",
+      "startTimeUnixNano": "1796670822367769873",
+      "durationNanos": "27158025",
+      "attributes": [
+       {
+        "key": "kind",
+        "value": {
+         "stringValue": "client"
+        }
+       }
+      ]
+     }
+    ],
+    "matched": 9
+   },
+   "spanSets": [
+    {
+     "spans": [
+      {
+       "spanID": "cc1aa822cfae848c",
+       "startTimeUnixNano": "1796670822397645267",
+       "durationNanos": "89914971",
+       "attributes": [
+        {
+         "key": "kind",
+         "value": {
+          "stringValue": "consumer"
+         }
+        }
+       ]
+      },
+      {
+       "spanID": "b34eaa83979843bb",
+       "startTimeUnixNano": "1796670822398059776",
+       "durationNanos": "88720594",
+       "attributes": [
+        {
+         "key": "kind",
+         "value": {
+          "stringValue": "producer"
+         }
+        }
+       ]
+      },
+      {
+       "spanID": "19f762c4e3ec7e1c",
+       "startTimeUnixNano": "1796670822367769873",
+       "durationNanos": "27158025",
+       "attributes": [
+        {
+         "key": "kind",
+         "value": {
+          "stringValue": "client"
+         }
+        }
+       ]
+      }
+     ],
+     "matched": 9
+    }
+   ],
+   "serviceStats": {
+    "account": {
+     "spanCount": 2
+    },
+    "channel-api": {
+     "spanCount": 2
+    },
+    "customer": {
+     "spanCount": 2
+    },
+    "fraud": {
+     "spanCount": 2
+    },
+    "ledger": {
+     "spanCount": 2
+    },
+    "notification": {
+     "spanCount": 1
+    },
+    "transfer": {
+     "spanCount": 4
+    }
+   }
+  },
+  {
+   "traceID": "a1aeaeed008b1822c8115fa14a93bac6",
+   "rootServiceName": "channel-api",
+   "rootTraceName": "GET /api/customers/{id}",
+   "startTimeUnixNano": "1796670821365167052",
+   "durationMs": 14,
+   "spanSet": {
+    "spans": [
+     {
+      "spanID": "5ddecba02f18ea18",
+      "startTimeUnixNano": "1796670821369623974",
+      "durationNanos": "2875010",
+      "attributes": [
+       {
+        "key": "kind",
+        "value": {
+         "stringValue": "client"
+        }
+       }
+      ]
+     },
+     {
+      "spanID": "9bd13647cd052b5b",
+      "startTimeUnixNano": "1796670821366601500",
+      "durationNanos": "8550174",
+      "attributes": [
+       {
+        "key": "kind",
+        "value": {
+         "stringValue": "client"
+        }
+       }
+      ]
+     }
+    ],
+    "matched": 2
+   },
+   "spanSets": [
+    {
+     "spans": [
+      {
+       "spanID": "5ddecba02f18ea18",
+       "startTimeUnixNano": "1796670821369623974",
+       "durationNanos": "2875010",
+       "attributes": [
+        {
+         "key": "kind",
+         "value": {
+          "stringValue": "client"
+         }
+        }
+       ]
+      },
+      {
+       "spanID": "9bd13647cd052b5b",
+       "startTimeUnixNano": "1796670821366601500",
+       "durationNanos": "8550174",
+       "attributes": [
+        {
+         "key": "kind",
+         "value": {
+          "stringValue": "client"
+         }
+        }
+       ]
+      }
+     ],
+     "matched": 2
+    }
+   ],
+   "serviceStats": {
+    "account": {
+     "spanCount": 1
+    },
+    "channel-api": {
+     "spanCount": 2
+    },
+    "customer": {
+     "spanCount": 2
+    }
+   }
+  },
+  {
+   "traceID": "6edd56c6e7dc8eba178b3db6795af3dc",
+   "rootServiceName": "channel-api",
+   "rootTraceName": "POST /api/transfers",
+   "startTimeUnixNano": "1796670821364702280",
+   "durationMs": 61,
+   "spanSet": {
+    "spans": [
+     {
+      "spanID": "6c8d157852234a6b",
+      "startTimeUnixNano": "1796670821417421087",
+      "durationNanos": "5550398",
+      "attributes": [
+       {
+        "key": "kind",
+        "value": {
+         "stringValue": "consumer"
+        }
+       }
+      ]
+     },
+     {
+      "spanID": "c9e98d14fdecd044",
+      "startTimeUnixNano": "1796670821418309519",
+      "durationNanos": "3955095",
+      "attributes": [
+       {
+        "key": "kind",
+        "value": {
+         "stringValue": "producer"
+        }
+       }
+      ]
+     },
+     {
+      "spanID": "d4d552635db73a65",
+      "startTimeUnixNano": "1796670821369645813",
+      "durationNanos": "40617826",
+      "attributes": [
+       {
+        "key": "kind",
+        "value": {
+         "stringValue": "client"
+        }
+       }
+      ]
+     }
+    ],
+    "matched": 9
+   },
+   "spanSets": [
+    {
+     "spans": [
+      {
+       "spanID": "6c8d157852234a6b",
+       "startTimeUnixNano": "1796670821417421087",
+       "durationNanos": "5550398",
+       "attributes": [
+        {
+         "key": "kind",
+         "value": {
+          "stringValue": "consumer"
+         }
+        }
+       ]
+      },
+      {
+       "spanID": "c9e98d14fdecd044",
+       "startTimeUnixNano": "1796670821418309519",
+       "durationNanos": "3955095",
+       "attributes": [
+        {
+         "key": "kind",
+         "value": {
+          "stringValue": "producer"
+         }
+        }
+       ]
+      },
+      {
+       "spanID": "d4d552635db73a65",
+       "startTimeUnixNano": "1796670821369645813",
+       "durationNanos": "40617826",
+       "attributes": [
+        {
+         "key": "kind",
+         "value": {
+          "stringValue": "client"
+         }
+        }
+       ]
+      }
+     ],
+     "matched": 9
+    }
+   ],
+   "serviceStats": {
+    "account": {
+     "spanCount": 2
+    },
+    "channel-api": {
+     "spanCount": 2
+    },
+    "customer": {
+     "spanCount": 2
+    },
+    "fraud": {
+     "spanCount": 2
+    },
+    "ledger": {
+     "spanCount": 2
+    },
+    "notification": {
+     "spanCount": 1
+    },
+    "transfer": {
+     "spanCount": 4
+    }
+   }
+  },
+  {
+   "traceID": "40b7b4d431470fcc3bab4d7e77f8dd01",
+   "rootServiceName": "channel-api",
+   "rootTraceName": "GET /api/customers/{id}",
+   "startTimeUnixNano": "1796670820371701650",
+   "durationMs": 10,
+   "spanSet": {
+    "spans": [
+     {
+      "spanID": "685583d62db6910b",
+      "startTimeUnixNano": "1796670820375519875",
+      "durationNanos": "2302752",
+      "attributes": [
+       {
+        "key": "kind",
+        "value": {
+         "stringValue": "client"
+        }
+       }
+      ]
+     },
+     {
+      "spanID": "a2f4babe475c7eaa",
+      "startTimeUnixNano": "1796670820373087110",
+      "durationNanos": "7192965",
+      "attributes": [
+       {
+        "key": "kind",
+        "value": {
+         "stringValue": "client"
+        }
+       }
+      ]
+     }
+    ],
+    "matched": 2
+   },
+   "spanSets": [
+    {
+     "spans": [
+      {
+       "spanID": "685583d62db6910b",
+       "startTimeUnixNano": "1796670820375519875",
+       "durationNanos": "2302752",
+       "attributes": [
+        {
+         "key": "kind",
+         "value": {
+          "stringValue": "client"
+         }
+        }
+       ]
+      },
+      {
+       "spanID": "a2f4babe475c7eaa",
+       "startTimeUnixNano": "1796670820373087110",
+       "durationNanos": "7192965",
+       "attributes": [
+        {
+         "key": "kind",
+         "value": {
+          "stringValue": "client"
+         }
+        }
+       ]
+      }
+     ],
+     "matched": 2
+    }
+   ],
+   "serviceStats": {
+    "account": {
+     "spanCount": 1
+    },
+    "channel-api": {
+     "spanCount": 2
+    },
+    "customer": {
+     "spanCount": 2
+    }
+   }
+  },
+  {
+   "traceID": "649925ab45f489024be04e91bd3f66e6",
+   "rootServiceName": "channel-api",
+   "rootTraceName": "POST /api/transfers",
+   "startTimeUnixNano": "1796670820364026600",
+   "durationMs": 43,
+   "spanSet": {
+    "spans": [
+     {
+      "spanID": "990f7ae8404d479f",
+      "startTimeUnixNano": "1796670820401200627",
+      "durationNanos": "5916272",
+      "attributes": [
+       {
+        "key": "kind",
+        "value": {
+         "stringValue": "consumer"
+        }
+       }
+      ]
+     },
+     {
+      "spanID": "a4811c4725d87d4a",
+      "startTimeUnixNano": "1796670820401727718",
+      "durationNanos": "3816480",
+      "attributes": [
+       {
+        "key": "kind",
+        "value": {
+         "stringValue": "producer"
+        }
+       }
+      ]
+     },
+     {
+      "spanID": "50f2d8e45899a287",
+      "startTimeUnixNano": "1796670820373264305",
+      "durationNanos": "24973959",
+      "attributes": [
+       {
+        "key": "kind",
+        "value": {
+         "stringValue": "client"
+        }
+       }
+      ]
+     }
+    ],
+    "matched": 9
+   },
+   "spanSets": [
+    {
+     "spans": [
+      {
+       "spanID": "990f7ae8404d479f",
+       "startTimeUnixNano": "1796670820401200627",
+       "durationNanos": "5916272",
+       "attributes": [
+        {
+         "key": "kind",
+         "value": {
+          "stringValue": "consumer"
+         }
+        }
+       ]
+      },
+      {
+       "spanID": "a4811c4725d87d4a",
+       "startTimeUnixNano": "1796670820401727718",
+       "durationNanos": "3816480",
+       "attributes": [
+        {
+         "key": "kind",
+         "value": {
+          "stringValue": "producer"
+         }
+        }
+       ]
+      },
+      {
+       "spanID": "50f2d8e45899a287",
+       "startTimeUnixNano": "1796670820373264305",
+       "durationNanos": "24973959",
+       "attributes": [
+        {
+         "key": "kind",
+         "value": {
+          "stringValue": "client"
+         }
+        }
+       ]
+      }
+     ],
+     "matched": 9
+    }
+   ],
+   "serviceStats": {
+    "account": {
+     "spanCount": 2
+    },
+    "channel-api": {
+     "spanCount": 2
+    },
+    "customer": {
+     "spanCount": 2
+    },
+    "fraud": {
+     "spanCount": 2
+    },
+    "ledger": {
+     "spanCount": 2
+    },
+    "notification": {
+     "spanCount": 1
+    },
+    "transfer": {
+     "spanCount": 4
+    }
+   }
+  },
+  {
+   "traceID": "f8b152d9df9339ec0371ef823272b5c1",
+   "rootServiceName": "channel-api",
+   "rootTraceName": "POST /api/transfers",
+   "startTimeUnixNano": "1796670819363579257",
+   "durationMs": 33,
+   "spanSet": {
+    "spans": [
+     {
+      "spanID": "b47f097aa4d8437f",
+      "startTimeUnixNano": "1796670819392571894",
+      "durationNanos": "2720972",
+      "attributes": [
+       {
+        "key": "kind",
+        "value": {
+         "stringValue": "consumer"
+        }
+       }
+      ]
+     },
+     {
+      "spanID": "e7e8edfe285091cb",
+      "startTimeUnixNano": "1796670819392913961",
+      "durationNanos": "1822985",
+      "attributes": [
+       {
+        "key": "kind",
+        "value": {
+         "stringValue": "producer"
+        }
+       }
+      ]
+     },
+     {
+      "spanID": "3be547f2d3d18a66",
+      "startTimeUnixNano": "1796670819365678902",
+      "durationNanos": "25472234",
+      "attributes": [
+       {
+        "key": "kind",
+        "value": {
+         "stringValue": "client"
+        }
+       }
+      ]
+     }
+    ],
+    "matched": 8
+   },
+   "spanSets": [
+    {
+     "spans": [
+      {
+       "spanID": "b47f097aa4d8437f",
+       "startTimeUnixNano": "1796670819392571894",
+       "durationNanos": "2720972",
+       "attributes": [
+        {
+         "key": "kind",
+         "value": {
+          "stringValue": "consumer"
+         }
+        }
+       ]
+      },
+      {
+       "spanID": "e7e8edfe285091cb",
+       "startTimeUnixNano": "1796670819392913961",
+       "durationNanos": "1822985",
+       "attributes": [
+        {
+         "key": "kind",
+         "value": {
+          "stringValue": "producer"
+         }
+        }
+       ]
+      },
+      {
+       "spanID": "3be547f2d3d18a66",
+       "startTimeUnixNano": "1796670819365678902",
+       "durationNanos": "25472234",
+       "attributes": [
+        {
+         "key": "kind",
+         "value": {
+          "stringValue": "client"
+         }
+        }
+       ]
+      }
+     ],
+     "matched": 8
+    }
+   ],
+   "serviceStats": {
+    "channel-api": {
+     "spanCount": 2
+    },
+    "customer": {
+     "spanCount": 2
+    },
+    "fraud": {
+     "spanCount": 2
+    },
+    "ledger": {
+     "spanCount": 2
+    },
+    "notification": {
+     "spanCount": 1
+    },
+    "transfer": {
+     "spanCount": 4
+    }
+   }
+  },
+  {
+   "traceID": "608c3b538d554fece2a8e4860eff776e",
+   "rootServiceName": "channel-api",
+   "rootTraceName": "GET /api/customers/{id}",
+   "startTimeUnixNano": "1796670819363397542",
+   "durationMs": 14,
+   "spanSet": {
+    "spans": [
+     {
+      "spanID": "118af5b9f793c2b0",
+      "startTimeUnixNano": "1796670819368794155",
+      "durationNanos": "4206941",
+      "attributes": [
+       {
+        "key": "kind",
+        "value": {
+         "stringValue": "client"
+        }
+       }
+      ]
+     },
+     {
+      "spanID": "3157fa4807cc9209",
+      "startTimeUnixNano": "1796670819365086578",
+      "durationNanos": "10369639",
+      "attributes": [
+       {
+        "key": "kind",
+        "value": {
+         "stringValue": "client"
+        }
+       }
+      ]
+     }
+    ],
+    "matched": 2
+   },
+   "spanSets": [
+    {
+     "spans": [
+      {
+       "spanID": "118af5b9f793c2b0",
+       "startTimeUnixNano": "1796670819368794155",
+       "durationNanos": "4206941",
+       "attributes": [
+        {
+         "key": "kind",
+         "value": {
+          "stringValue": "client"
+         }
+        }
+       ]
+      },
+      {
+       "spanID": "3157fa4807cc9209",
+       "startTimeUnixNano": "1796670819365086578",
+       "durationNanos": "10369639",
+       "attributes": [
+        {
+         "key": "kind",
+         "value": {
+          "stringValue": "client"
+         }
+        }
+       ]
+      }
+     ],
+     "matched": 2
+    }
+   ],
+   "serviceStats": {
+    "channel-api": {
+     "spanCount": 2
+    },
+    "customer": {
+     "spanCount": 2
+    }
+   }
+  },
+  {
+   "traceID": "cd79f716bb15973c53b75378ca45962d",
+   "rootServiceName": "<root span not yet received>",
+   "startTimeUnixNano": "1796670818367809659",
+   "durationMs": 9,
+   "spanSet": {
+    "spans": [
+     {
+      "spanID": "cfd1f7ee09bc503d",
+      "startTimeUnixNano": "1796670818369244138",
+      "durationNanos": "5075115",
+      "attributes": [
+       {
+        "key": "kind",
+        "value": {
+         "stringValue": "client"
+        }
+       }
+      ]
+     }
+    ],
+    "matched": 1
+   },
+   "spanSets": [
+    {
+     "spans": [
+      {
+       "spanID": "cfd1f7ee09bc503d",
+       "startTimeUnixNano": "1796670818369244138",
+       "durationNanos": "5075115",
+       "attributes": [
+        {
+         "key": "kind",
+         "value": {
+          "stringValue": "client"
+         }
+        }
+       ]
+      }
+     ],
+     "matched": 1
+    }
+   ],
+   "serviceStats": {
+    "customer": {
+     "spanCount": 2
+    }
+   }
+  },
+  {
+   "traceID": "10369e02460f880aee14c023ccfb4a1d",
+   "rootServiceName": "<root span not yet received>",
+   "startTimeUnixNano": "1796670818366411936",
+   "durationMs": 8,
+   "spanSet": {
+    "spans": [
+     {
+      "spanID": "20da3d25f0a72b31",
+      "startTimeUnixNano": "1796670818368561673",
+      "durationNanos": "3961064",
+      "attributes": [
+       {
+        "key": "kind",
+        "value": {
+         "stringValue": "client"
+        }
+       }
+      ]
+     }
+    ],
+    "matched": 1
+   },
+   "spanSets": [
+    {
+     "spans": [
+      {
+       "spanID": "20da3d25f0a72b31",
+       "startTimeUnixNano": "1796670818368561673",
+       "durationNanos": "3961064",
+       "attributes": [
+        {
+         "key": "kind",
+         "value": {
+          "stringValue": "client"
+         }
+        }
+       ]
+      }
+     ],
+     "matched": 1
+    }
+   ],
+   "serviceStats": {
+    "customer": {
+     "spanCount": 2
+    }
+   }
+  },
+  {
+   "traceID": "ca5117032e6a5474bb779b3dd666dd12",
+   "rootServiceName": "<root span not yet received>",
+   "startTimeUnixNano": "1796670817372088393",
+   "durationMs": 28,
+   "spanSet": {
+    "spans": [
+     {
+      "spanID": "ce2e4bbfe35c677c",
+      "startTimeUnixNano": "1796670817399664519",
+      "durationNanos": "609062",
+      "attributes": [
+       {
+        "key": "kind",
+        "value": {
+         "stringValue": "consumer"
+        }
+       }
+      ]
+     },
+     {
+      "spanID": "76dda53665e332e0",
+      "startTimeUnixNano": "1796670817374281980",
+      "durationNanos": "9154496",
+      "attributes": [
+       {
+        "key": "kind",
+        "value": {
+         "stringValue": "client"
+        }
+       }
+      ]
+     },
+     {
+      "spanID": "d3115866233f3908",
+      "startTimeUnixNano": "1796670817385957260",
+      "durationNanos": "6252745",
+      "attributes": [
+       {
+        "key": "kind",
+        "value": {
+         "stringValue": "client"
+        }
+       }
+      ]
+     }
+    ],
+    "matched": 4
+   },
+   "spanSets": [
+    {
+     "spans": [
+      {
+       "spanID": "ce2e4bbfe35c677c",
+       "startTimeUnixNano": "1796670817399664519",
+       "durationNanos": "609062",
+       "attributes": [
+        {
+         "key": "kind",
+         "value": {
+          "stringValue": "consumer"
+         }
+        }
+       ]
+      },
+      {
+       "spanID": "76dda53665e332e0",
+       "startTimeUnixNano": "1796670817374281980",
+       "durationNanos": "9154496",
+       "attributes": [
+        {
+         "key": "kind",
+         "value": {
+          "stringValue": "client"
+         }
+        }
+       ]
+      },
+      {
+       "spanID": "d3115866233f3908",
+       "startTimeUnixNano": "1796670817385957260",
+       "durationNanos": "6252745",
+       "attributes": [
+        {
+         "key": "kind",
+         "value": {
+          "stringValue": "client"
+         }
+        }
+       ]
+      }
+     ],
+     "matched": 4
+    }
+   ],
+   "serviceStats": {
+    "customer": {
+     "spanCount": 2
+    },
+    "notification": {
+     "spanCount": 1
+    },
+    "transfer": {
+     "spanCount": 4
+    }
+   }
+  },
+  {
+   "traceID": "79e4b21b9dddc74ec1a3f7be449d4e0",
+   "rootServiceName": "<root span not yet received>",
+   "startTimeUnixNano": "1796670817366600272",
+   "durationMs": 9,
+   "spanSet": {
+    "spans": [
+     {
+      "spanID": "163b86770f62a4ad",
+      "startTimeUnixNano": "1796670817369565223",
+      "durationNanos": "3449122",
+      "attributes": [
+       {
+        "key": "kind",
+        "value": {
+         "stringValue": "client"
+        }
+       }
+      ]
+     }
+    ],
+    "matched": 1
+   },
+   "spanSets": [
+    {
+     "spans": [
+      {
+       "spanID": "163b86770f62a4ad",
+       "startTimeUnixNano": "1796670817369565223",
+       "durationNanos": "3449122",
+       "attributes": [
+        {
+         "key": "kind",
+         "value": {
+          "stringValue": "client"
+         }
+        }
+       ]
+      }
+     ],
+     "matched": 1
+    }
+   ],
+   "serviceStats": {
+    "customer": {
+     "spanCount": 2
+    }
+   }
+  },
+  {
+   "traceID": "385ac73aeb5cafe6ce95a97745bcb139",
+   "rootServiceName": "<root span not yet received>",
+   "startTimeUnixNano": "1796670816401318936",
+   "spanSet": {
+    "spans": [
+     {
+      "spanID": "d38a72444f31c14a",
+      "startTimeUnixNano": "1796670816401318936",
+      "durationNanos": "533716",
+      "attributes": [
+       {
+        "key": "kind",
+        "value": {
+         "stringValue": "consumer"
+        }
+       }
+      ]
+     }
+    ],
+    "matched": 1
+   },
+   "spanSets": [
+    {
+     "spans": [
+      {
+       "spanID": "d38a72444f31c14a",
+       "startTimeUnixNano": "1796670816401318936",
+       "durationNanos": "533716",
+       "attributes": [
+        {
+         "key": "kind",
+         "value": {
+          "stringValue": "consumer"
+         }
+        }
+       ]
+      }
+     ],
+     "matched": 1
+    }
+   ],
+   "serviceStats": {
+    "notification": {
+     "spanCount": 1
+    }
+   }
+  }
+ ],
+ "metrics": {
+  "inspectedBytes": "302389",
+  "completedJobs": 1,
+  "totalJobs": 3
+ }
+}
