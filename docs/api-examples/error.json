@@ -1,0 +1,6 @@
+{
+  "status": 404,
+  "code": "SERVICE_NOT_FOUND",
+  "message": "Servis bulunamadi: acount",
+  "hint": "Benzer servis: account"
+}

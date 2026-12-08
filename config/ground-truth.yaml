@@ -1,0 +1,62 @@
+# Test ortamının beklenen sonuçları. Kaynak: Test Ortamı dokümanı bölüm 2 ve 4,
+# Analiz Kuralları bölüm 3, 6 ve 8. Doküman düzeltmeleri: docs/notes/B7.md.
+
+relations:
+  - {id: 1, from: channel-api, to: customer, type: CALLS, expectedSources: [TRACE, STATIC]}
+  - {id: 2, from: channel-api, to: account, type: CALLS, expectedSources: [TRACE, STATIC]}
+  - {id: 3, from: channel-api, to: transfer, type: CALLS, expectedSources: [TRACE, STATIC]}
+  - {id: 4, from: transfer, to: account, type: CALLS, expectedSources: [TRACE, STATIC]}
+  - {id: 5, from: transfer, to: fraud, type: CALLS, expectedSources: [TRACE, STATIC]}
+  - {id: 6, from: fraud, to: customer, type: CALLS, expectedSources: [TRACE, STATIC]}
+  - {id: 7, from: account, to: customer, type: CALLS, expectedSources: [TRACE, STATIC]}
+  - {id: 8, from: customer, to: account, type: CALLS, expectedSources: [TRACE, STATIC]}
+  - {id: 9, from: transfer, to: notification, type: CALLS, expectedSources: [STATIC]}
+  - {id: 10, service: transfer, type: PUBLISHES, topic: transfer.completed, expectedSources: [TRACE, STATIC]}
+  - {id: 11, service: ledger, type: CONSUMES, topic: transfer.completed, expectedSources: [TRACE, STATIC]}
+  - {id: 12, service: ledger, type: PUBLISHES, topic: ledger.posted, expectedSources: [TRACE, STATIC]}
+  - {id: 13, service: notification, type: CONSUMES, topic: ledger.posted, expectedSources: [TRACE, STATIC]}
+  - {id: 14, from: ledger, to: core-banking, type: CALLS, external: true, expectedSources: [MANUAL]}
+
+# distance = 1 doğrudan, > 1 dolaylı etki. Varsayılan derinlik (5) ile.
+impact:
+  - changed: account
+    certain:
+      - {service: channel-api, distance: 1}
+      - {service: transfer, distance: 1}
+      - {service: customer, distance: 1}
+      - {service: fraud, distance: 2}
+      - {service: ledger, distance: 2}
+      - {service: notification, distance: 3}
+    potential: []
+  - changed: customer
+    certain:
+      - {service: channel-api, distance: 1}
+      - {service: fraud, distance: 1}
+      - {service: account, distance: 1}
+      - {service: transfer, distance: 2}
+      - {service: ledger, distance: 3}
+      - {service: notification, distance: 4}
+    potential: []
+  - changed: transfer
+    certain:
+      - {service: channel-api, distance: 1}
+      - {service: ledger, distance: 1}
+      - {service: notification, distance: 2}
+    potential: []
+  - changed: ledger
+    certain:
+      - {service: notification, distance: 1}
+    potential:
+      - {service: transfer, distance: 2}
+      - {service: channel-api, distance: 3}
+  - changed: notification
+    certain: []
+    potential:
+      - {service: transfer, distance: 1}
+      - {service: channel-api, distance: 2}
+      - {service: ledger, distance: 2}
+
+# Analiz Kuralları bölüm 6: boyutu 1'den büyük her SCC, tüm DEPENDS_ON kenarları üzerinden.
+cycles:
+  - [account, customer]
+  - [transfer, notification, ledger]

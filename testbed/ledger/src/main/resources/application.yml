@@ -1,0 +1,20 @@
+# Docker'da SPRING_APPLICATION_NAME ortam değişkeni bu değeri ezer; Dockerfile aynı değeri
+# OTEL_SERVICE_NAME'e de verir, böylece servis adı ile OTel service.name ayrışamaz.
+spring:
+  application:
+    name: ledger
+  kafka:
+    bootstrap-servers: ${KAFKA_BOOTSTRAP_SERVERS:localhost:9092}
+    consumer:
+      group-id: ledger
+      # Servis Kafka'dan sonra kalkarsa arada yazılmış transferler kaçmasın.
+      auto-offset-reset: earliest
+
+# Yerel varsayılan portlar çakışmasın diye servis başına farklıdır; container'da SERVER_PORT=8080.
+server:
+  port: ${SERVER_PORT:8087}
+
+# Statik tarayıcı topic adlarını buradan okur (Test Ortamı dokümanı bölüm 6); kodda topic adı yazılmaz.
+topics:
+  transfer-completed: transfer.completed
+  ledger-posted: ledger.posted

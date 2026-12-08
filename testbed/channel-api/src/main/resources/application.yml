@@ -1,0 +1,18 @@
+# Docker'da SPRING_APPLICATION_NAME ortam değişkeni bu değeri ezer; Dockerfile aynı değeri
+# OTEL_SERVICE_NAME'e de verir, böylece servis adı ile OTel service.name ayrışamaz.
+spring:
+  application:
+    name: channel-api
+
+# Yerel varsayılan portlar çakışmasın diye servis başına farklıdır; container'da SERVER_PORT=8080.
+server:
+  port: ${SERVER_PORT:8081}
+
+# Statik tarayıcı Feign adreslerini buradan okur (Test Ortamı dokümanı bölüm 6).
+clients:
+  customer:
+    url: ${CUSTOMER_URL:http://localhost:8082}
+  account:
+    url: ${ACCOUNT_URL:http://localhost:8083}
+  transfer:
+    url: ${TRANSFER_URL:http://localhost:8084}

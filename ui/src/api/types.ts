@@ -1,0 +1,185 @@
+// REST API Sözleşmesi (docs/5. REST API Sözleşmesi.md) ile birebir tipler.
+// Sözleşmede yapısı tanımlı olmayan alanlar (services/{name} altındaki dependsOn, endpoints,
+// topics, metrics; cycles[].edges; /config) bilerek tiplenmedi: doküman güncellenince eklenecek.
+
+export type DependencyClass = 'KESIN' | 'POTANSIYEL';
+export type RiskLevel = 'YUKSEK' | 'ORTA' | 'DUSUK';
+export type DataSource = 'TRACE' | 'STATIC' | 'MANUAL';
+export type Granularity = 'SERVICE' | 'ENDPOINT';
+export type IngestState = 'IDLE' | 'RUNNING' | 'FAILED';
+export type SourceState = 'OK' | 'FAILED';
+export type GraphView = 'dependencies' | 'full';
+
+export type ApiErrorCode =
+  | 'INVALID_PARAMETER'
+  | 'SERVICE_NOT_FOUND'
+  | 'INGEST_RUNNING'
+  | 'GRAPH_NOT_READY';
+
+/** Tüm hatalarda aynı gövde (bölüm 1). */
+export interface ApiError {
+  status: number;
+  /** Sözleşmedeki kodlar dışında bir kod gelebilir (örn. ağ hatası için istemcinin ürettiği). */
+  code: ApiErrorCode | (string & {});
+  message: string;
+  hint: string;
+}
+
+// GET /graph
+
+export interface GraphNode {
+  id: string;
+  /** `view=dependencies` için SERVICE; `full` görünümde Endpoint ve Topic düğümleri de gelir. */
+  type: string;
+  label: string;
+  team: string;
+  domain: string;
+  tier: number;
+  external: boolean;
+  riskScore: number;
+  riskLevel: RiskLevel;
+  inCycle: boolean;
+  spofCandidate: boolean;
+}
+
+export interface GraphEdge {
+  id: string;
+  /** Bağımlı olan servis (A, B'yi çağırıyorsa A). */
+  source: string;
+  /** Bağımlı olunan servis. */
+  target: string;
+  type: string;
+  /** Kafka ilişkilerinde topic adı. */
+  via?: string;
+  sources: DataSource[];
+  confidence: number;
+  class: DependencyClass;
+  /** Trace verisi yoksa (yalnızca STATIC veya MANUAL kaynak) null. */
+  callCount: number | null;
+  errorRate: number | null;
+  p95Ms: number | null;
+  lastSeen: string | null;
+}
+
+export interface GraphResponse {
+  nodes: GraphNode[];
+  edges: GraphEdge[];
+  generatedAt: string;
+}
+
+export interface GraphParams {
+  view?: GraphView;
+  minConfidence?: number;
+  includeExternal?: boolean;
+}
+
+// GET /services
+
+export interface ServiceSummary {
+  name: string;
+  team: string;
+  domain: string;
+  tier: number;
+  external: boolean;
+  riskScore: number;
+  riskLevel: RiskLevel;
+}
+
+// GET /impact
+
+export interface ImpactSummary {
+  riskScore: number;
+  riskLevel: RiskLevel;
+  certainCount: number;
+  potentialCount: number;
+  impactedTeams: number;
+  truncated: boolean;
+  spofCandidate: boolean;
+  inCycle: boolean;
+}
+
+export interface ImpactedService {
+  service: string;
+  /** 1 = doğrudan, > 1 = dolaylı. */
+  distance: number;
+  strength: number;
+  class: DependencyClass;
+  path: string[];
+  team: string;
+  domain: string;
+  contact: string;
+  tier: number;
+}
+
+export interface ImpactTeam {
+  team: string;
+  contact: string;
+  services: string[];
+}
+
+export interface RiskFactor {
+  factor: string;
+  name: string;
+  raw: number;
+  weight: number;
+  points: number;
+}
+
+export interface ImpactResponse {
+  service: string;
+  endpoint: string | null;
+  depth: number;
+  granularity: Granularity;
+  summary: ImpactSummary;
+  impacted: ImpactedService[];
+  teams: ImpactTeam[];
+  riskBreakdown: RiskFactor[];
+  warnings: string[];
+  generatedAt: string;
+}
+
+export interface ImpactParams {
+  service: string;
+  endpoint?: string;
+  depth?: number;
+}
+
+// GET /criticality
+
+export interface CriticalityRow {
+  rank: number;
+  service: string;
+  riskScore: number;
+  riskLevel: RiskLevel;
+  certainImpact: number;
+  potentialImpact: number;
+  fanIn: number;
+  fanOut: number;
+  betweenness: number;
+  callVolume: number;
+  spofCandidate: boolean;
+  inCycle: boolean;
+  team: string;
+  tier: number;
+}
+
+export type CriticalityResponse = CriticalityRow[];
+
+// GET /cycles
+
+export interface Cycle {
+  id: number;
+  services: string[];
+}
+
+// GET /ingest/status
+
+export interface IngestStatus {
+  state: IngestState;
+  lastRunAt: string;
+  lastRunDurationMs: number;
+  windowDays: number;
+  sources: Record<DataSource, SourceState>;
+  counts: { services: number; edges: number };
+  warnings: string[];
+}

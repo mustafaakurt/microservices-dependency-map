@@ -1,0 +1,19 @@
+# Satır sonları: Windows'ta yazılan dosyalar Linux container'larında da çalışmalı.
+# CRLF'li bir .sh veya entrypoint "bad interpreter" hatasıyla container'ı düşürür.
+* text=auto eol=lf
+
+# Windows'a özgü betikler CRLF kalabilir
+*.bat text eol=crlf
+*.cmd text eol=crlf
+*.ps1 text eol=crlf
+
+# İkili dosyalar
+*.png binary
+*.jpg binary
+*.jpeg binary
+*.gif binary
+*.ico binary
+*.woff binary
+*.woff2 binary
+*.jar binary
+*.zip binary

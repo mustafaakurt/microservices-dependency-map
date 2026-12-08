@@ -1,0 +1,174 @@
+# Test servisleri. Tüm ortam için birincil yol birleşik dosyadır (B8):
+#   docker compose -f testbed/docker-compose.yml up -d --build --wait
+# Ayrı kaldırma da çalışır; önce altyapı kalkmalı (aynı ağı ve otel-collector'ı kullanır):
+#   docker compose -f testbed/docker-compose.infra.yml up -d
+#   docker compose -f testbed/docker-compose.services.yml up -d --build
+# example-service şablon örneğidir, ground truth'ta yoktur; yalnızca istenirse kalkar: --profile example
+# Profil: TESTBED_PROFILE (varsayılan demo, chaos ucu açık). Başka profil için örn. TESTBED_PROFILE=default.
+
+name: depmap-services
+
+# Tüm servisler container içinde 8080'de dinler; yml'deki yerel varsayılan portlar burada ezilir.
+x-env: &env
+  SPRING_PROFILES_ACTIVE: ${TESTBED_PROFILE:-demo}
+  SERVER_PORT: "8080"
+
+# Healthcheck penceresi ölçüme dayanır (B9, docs/notes/B9.md): 8 JVM ve OTel agent birlikte açılınca
+# 7 temiz koşuda en uzun açılış 143-224 sn, en geç healthy anı ~230 sn ölçüldü. start_period içindeki hatalar
+# sayılmaz; start_interval sayesinde açılan servis beklemeden healthy olur. Pencere sonrası 3 x 10 sn ek
+# tolerans var; hiç açılmayan bir servis ~330 sn'de (en kötü ölçümün ~1,4 katı) unhealthy raporlanır.
+# Çöken (çıkan) süreç pencereyi beklemez, --wait onu saniyeler içinde hata olarak döner.
+# Daha uzun pencere gerçek hatayı yalnızca geciktirir.
+x-service: &service
+  environment: *env
+  healthcheck:
+    test: ["CMD-SHELL", "curl -fsS http://localhost:8080/actuator/health | grep -q UP"]
+    start_period: 300s
+    start_interval: 5s
+    interval: 10s
+    timeout: 5s
+    retries: 3
+  restart: unless-stopped
+  networks: [depmap]
+
+services:
+  example-service:
+    <<: *service
+    profiles: [example]
+    build:
+      context: ..
+      dockerfile: testbed/Dockerfile
+      args:
+        SERVICE: example-service
+    image: depmap/example-service:0.1.0-SNAPSHOT
+    container_name: depmap-example-service
+    ports:
+      - "${EXAMPLE_SERVICE_HOST_PORT:-8090}:8080"
+
+  channel-api:
+    <<: *service
+    build:
+      context: ..
+      dockerfile: testbed/Dockerfile
+      args:
+        SERVICE: channel-api
+    image: depmap/channel-api:0.1.0-SNAPSHOT
+    container_name: depmap-channel-api
+    # Feign adresleri application.yml'deki ${..._URL} yer tutucularını doldurur.
+    environment:
+      <<: *env
+      CUSTOMER_URL: http://customer:8080
+      ACCOUNT_URL: http://account:8080
+      TRANSFER_URL: http://transfer:8080
+    ports:
+      - "${CHANNEL_API_HOST_PORT:-8081}:8080"
+
+  # customer ile account birbirini çağırır (döngü); depends_on konmaz, yoksa compose döngüyü reddeder.
+  # Çağrı yalnızca istek anında yapılır, açılış sırası önemli değildir.
+  customer:
+    <<: *service
+    build:
+      context: ..
+      dockerfile: testbed/Dockerfile
+      args:
+        SERVICE: customer
+    image: depmap/customer:0.1.0-SNAPSHOT
+    container_name: depmap-customer
+    environment:
+      <<: *env
+      ACCOUNT_URL: http://account:8080
+    ports:
+      - "${CUSTOMER_HOST_PORT:-8082}:8080"
+
+  account:
+    <<: *service
+    build:
+      context: ..
+      dockerfile: testbed/Dockerfile
+      args:
+        SERVICE: account
+    image: depmap/account:0.1.0-SNAPSHOT
+    container_name: depmap-account
+    environment:
+      <<: *env
+      CUSTOMER_URL: http://customer:8080
+    ports:
+      - "${ACCOUNT_HOST_PORT:-8083}:8080"
+
+  # account-service adı yalnızca Feign client'ındadır (S6); adres gerçek account container'ını gösterir.
+  # Kafka'ya erişemezse transfer yine tamamlanır, olay yayınlanamadığı WARN loglanır.
+  transfer:
+    <<: *service
+    build:
+      context: ..
+      dockerfile: testbed/Dockerfile
+      args:
+        SERVICE: transfer
+    image: depmap/transfer:0.1.0-SNAPSHOT
+    container_name: depmap-transfer
+    environment:
+      <<: *env
+      ACCOUNT_URL: http://account:8080
+      FRAUD_URL: http://fraud:8080
+      NOTIFICATION_URL: http://notification:8080
+      TRANSFER_NOTIFICATION_THRESHOLD: ${TRANSFER_NOTIFICATION_THRESHOLD:-50000}
+      FEIGN_CONNECT_TIMEOUT_MS: ${FEIGN_CONNECT_TIMEOUT_MS:-2000}
+      FEIGN_READ_TIMEOUT_MS: ${FEIGN_READ_TIMEOUT_MS:-5000}
+      KAFKA_BOOTSTRAP_SERVERS: kafka:29092
+    ports:
+      - "${TRANSFER_HOST_PORT:-8084}:8080"
+
+  fraud:
+    <<: *service
+    build:
+      context: ..
+      dockerfile: testbed/Dockerfile
+      args:
+        SERVICE: fraud
+    image: depmap/fraud:0.1.0-SNAPSHOT
+    container_name: depmap-fraud
+    environment:
+      <<: *env
+      CUSTOMER_URL: http://customer:8080
+    ports:
+      - "${FRAUD_HOST_PORT:-8085}:8080"
+
+  # S4 asenkron zincir: transfer -> transfer.completed -> ledger -> ledger.posted -> notification.
+  # Kafka altyapı compose'undadır (ayrı proje), bu yüzden depends_on konamaz; tüketici broker'a kendisi
+  # yeniden bağlanır, auto-offset-reset=earliest sayesinde arada yazılan mesaj kaçmaz.
+  # ledger'da dış sistem adresi bilerek yoktur: ground truth #14 yalnızca MANUAL kaynaktan gelir.
+  ledger:
+    <<: *service
+    build:
+      context: ..
+      dockerfile: testbed/Dockerfile
+      args:
+        SERVICE: ledger
+    image: depmap/ledger:0.1.0-SNAPSHOT
+    container_name: depmap-ledger
+    environment:
+      <<: *env
+      KAFKA_BOOTSTRAP_SERVERS: kafka:29092
+    ports:
+      - "${LEDGER_HOST_PORT:-8087}:8080"
+
+  notification:
+    <<: *service
+    build:
+      context: ..
+      dockerfile: testbed/Dockerfile
+      args:
+        SERVICE: notification
+    image: depmap/notification:0.1.0-SNAPSHOT
+    container_name: depmap-notification
+    environment:
+      <<: *env
+      KAFKA_BOOTSTRAP_SERVERS: kafka:29092
+    ports:
+      - "${NOTIFICATION_HOST_PORT:-8086}:8080"
+
+networks:
+  # Tanım altyapı dosyasındakiyle birebir aynıdır: birleşik dosyada (include) iki tanım ancak aynıysa birleşir.
+  # external olsaydı include "conflicts with imported resource" hatası verirdi (B8).
+  depmap:
+    name: depmap-testbed
