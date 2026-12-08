@@ -23,12 +23,20 @@ describe('örnekler sözleşme alanlarını birebir taşır', () => {
     }
   });
 
-  it('graph kenarları (via yalnızca Kafka kenarlarında)', () => {
-    const base = ['callCount', 'class', 'confidence', 'errorRate', 'id', 'lastSeen', 'p95Ms',
-      'source', 'sources', 'target', 'type'];
+  it('graph kenarları (via yalnızca CONSUMES kenarlarında dolu liste, diğerlerinde null)', () => {
+    const expected = ['callCount', 'class', 'confidence', 'errorRate', 'id', 'lastSeen', 'p95Ms',
+      'source', 'sources', 'target', 'type', 'via'].sort();
     for (const edge of graph.edges) {
-      const expected = (edge.via === undefined ? base : [...base, 'via']).sort();
       expect(keysOf(edge)).toEqual(expected);
+      if (edge.type === 'CONSUMES') {
+        expect(edge.via?.length).toBeGreaterThan(0);
+        edge.via?.forEach((v) => expect(v).toMatch(/^kafka:/));
+      } else {
+        expect(edge.via).toBeNull();
+      }
+      if (!edge.sources.includes('TRACE')) {
+        expect([edge.callCount, edge.errorRate, edge.p95Ms]).toEqual([null, null, null]);
+      }
       expect(CLASSES).toContain(edge.class);
       edge.sources.forEach((s) => expect(SOURCES).toContain(s));
       expect(edge.class).toBe(edge.confidence >= 7 ? 'KESIN' : 'POTANSIYEL');
@@ -70,8 +78,8 @@ describe('örnekler test ortamıyla tutarlı (ground-truth.yaml)', () => {
   it('8 servis ve 12 türetilmiş DEPENDS_ON kenarı; Kafka yönü tüketici -> üretici', () => {
     expect(graph.nodes).toHaveLength(8);
     expect(graph.edges).toHaveLength(12);
-    expect(edge('ledger', 'transfer')?.via).toBe('transfer.completed');
-    expect(edge('notification', 'ledger')?.via).toBe('ledger.posted');
+    expect(edge('ledger', 'transfer')?.via).toEqual(['kafka:transfer.completed']);
+    expect(edge('notification', 'ledger')?.via).toEqual(['kafka:ledger.posted']);
   });
 
   it('#9 yalnızca STATIC, güven 3, POTANSIYEL; #14 core-banking dış sistem', () => {
