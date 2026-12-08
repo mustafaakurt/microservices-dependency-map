@@ -102,10 +102,15 @@ public record PlatformProperties(
             long frequencyThreshold, int staleDays) {
     }
 
-    /** Zamanlayıcı: toplama periyodu. */
-    public record Ingest(Duration interval) {
+    /** Zamanlayıcı: toplama periyodu, ilk tur gecikmesi ve açma/kapama. */
+    public record Ingest(Duration interval, Duration initialDelay, boolean enabled) {
         public Ingest {
             requirePositive(interval, "depmap.ingest.interval (INGEST_INTERVAL)");
+            Objects.requireNonNull(initialDelay, "depmap.ingest.initial-delay (INGEST_INITIAL_DELAY)");
+            if (initialDelay.isNegative()) {
+                throw new IllegalArgumentException(
+                        "depmap.ingest.initial-delay (INGEST_INITIAL_DELAY) negatif olamaz: " + initialDelay);
+            }
         }
     }
 

@@ -33,6 +33,8 @@ class PlatformPropertiesTest {
                         "CATALOG_DEFAULT_TIER=3",
                         "ANALYSIS_DEFAULT_DEPTH=3",
                         "INGEST_INTERVAL=30s",
+                        "INGEST_INITIAL_DELAY=1m",
+                        "INGEST_ENABLED=true",
                         "ANALYSIS_CERTAIN_THRESHOLD=6",
                         "CONFIDENCE_TRACE_SCORE=6",
                         "CONFIDENCE_MANUAL_SCORE=5",
@@ -55,6 +57,8 @@ class PlatformPropertiesTest {
                     assertThat(p.catalog().defaultTier()).isEqualTo(3);
                     assertThat(p.analysis().defaultDepth()).isEqualTo(3);
                     assertThat(p.ingest().interval()).isEqualTo(Duration.ofSeconds(30));
+                    assertThat(p.ingest().initialDelay()).isEqualTo(Duration.ofMinutes(1));
+                    assertThat(p.ingest().enabled()).isTrue();
                     assertThat(p.confidenceRules()).isEqualTo(new ConfidenceRules(6, 5, 2, 3, 50, 14, 6));
 
                     assertThat(ctx.getEnvironment().getProperty("spring.neo4j.uri")).isEqualTo("bolt://graph:7687");

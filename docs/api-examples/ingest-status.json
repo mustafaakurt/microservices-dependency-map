@@ -2,8 +2,9 @@
   "state": "IDLE",
   "lastRunAt": "2026-12-03T20:10:00Z",
   "lastRunDurationMs": 3200,
-  "windowDays": 7,
+  "windowMinutes": 15,
   "sources": { "TRACE": "OK", "STATIC": "OK", "MANUAL": "OK" },
-  "counts": { "services": 8, "edges": 14 },
-  "warnings": []
+  "counts": { "services": 8, "edges": 14, "dependsOn": 12 },
+  "warnings": [],
+  "graphReady": true
 }
