@@ -27,6 +27,7 @@ Değer ve efor, dönem projesi motoru tamamlandı varsayımıyla kıyaslı tahmi
 | 15 | Tahmin doğrulama otomasyonu | Hata enjeksiyonunda tahmin/gerçek karşılaştırmasını precision/recall olarak raporlar | Orta | Düşük | Sonraki |
 | 16 | Servis kritiklik envanteri | Tier sihirbazı ve ekip/domain verisiyle kurum için tek kritiklik kaynağı | Orta | Düşük | Sonraki |
 | 17 | OTel Demo ikinci trace kaynağı | Aletin Spring dışı dillerde çalıştığını gösterir | Düşük | Düşük | MVP bonusu |
+| 18 | Kaynaktan kalkan ilişkiyi pasifleştirme | Silme olmadığı için dependencies.yaml'dan veya koddan kalkan MANUAL/STATIC ilişki depoda kalıyor; son görülme turuna göre pasif işaretlenip haritada soluk gösterilir | Orta | Düşük | Sonraki |
 
 ## 2. Üretim Hazırlığı (Kurum Fazı Zorunluları)
 
