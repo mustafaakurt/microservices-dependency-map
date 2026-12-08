@@ -2,8 +2,9 @@
 #   docker compose -f testbed/docker-compose.infra.yml up -d
 #   docker compose -f testbed/docker-compose.services.yml up -d --build
 #   docker compose -f testbed/docker-compose.load.yml up -d
-# Varsayılan yük sürekli çalışır ve gizli yolu (#9, 50.000 TL üstü) tetiklemez.
-# Hız: LOAD_USERS x LOAD_THROUGHPUT_PER_USER istek/sn (varsayılan 2 x 1). Süreli koşu için LOAD_RUN_TIME=10m.
+# Varsayılan yük süresiz çalışır (LOAD_RUN_TIME boş) ve gizli yolu (#9, 50.000 TL üstü) tetiklemez.
+# Hız: LOAD_USERS x LOAD_THROUGHPUT_PER_USER istek/sn (varsayılan 2 x 1).
+# Süreli koşu: LOAD_RUN_TIME=10m; süre dolunca yük kendiliğinden durur.
 # S3, yüksek tutarlı tek transfer:
 #   docker compose -f testbed/docker-compose.load.yml run --rm high-amount-transfer
 
@@ -19,13 +20,15 @@ services:
   load-generator:
     <<: *load
     container_name: depmap-load-generator
-    command: ["-f", "/mnt/locust/locustfile.py"]
+    # Locust boş LOCUST_RUN_TIME'ı geçersiz sayıp çöker (B11); --run-time yalnızca süre verilince eklenir.
+    entrypoint: ["sh", "-c"]
+    command: ['exec locust -f /mnt/locust/locustfile.py $${LOAD_RUN_TIME:+--run-time "$$LOAD_RUN_TIME"}']
     environment:
       LOCUST_HEADLESS: "true"
       LOCUST_HOST: ${LOAD_TARGET_URL:-http://channel-api:8080}
       LOCUST_USERS: ${LOAD_USERS:-2}
       LOCUST_SPAWN_RATE: ${LOAD_USERS:-2}
-      LOCUST_RUN_TIME: ${LOAD_RUN_TIME:-}
+      LOAD_RUN_TIME: ${LOAD_RUN_TIME:-}
       # Konsolu her 2 sn'de istatistikle doldurmasın; özet koşu sonunda basılır.
       LOCUST_ONLY_SUMMARY: "true"
       LOAD_THROUGHPUT_PER_USER: ${LOAD_THROUGHPUT_PER_USER:-1}
