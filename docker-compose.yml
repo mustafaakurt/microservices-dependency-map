@@ -1,0 +1,63 @@
+# Platform altyapısı: Neo4j (C1). Platform servisi kendi Dockerfile'ı gelince buraya eklenecek.
+#   cp .env.example .env   # NEO4J_PASSWORD'ü doldurun (en az 8 karakter)
+#   docker compose up -d --wait
+#   docker compose down        # veri kalsın;  down -v: veriyi de sil
+# Test ortamı ayrı projedir (testbed/docker-compose.yml, proje adı "depmap"); host portları çakışmaz:
+#   platform 8080, neo4j 7474/7687 | testbed 8081-8087, 8090, 3000, 3200, 4317, 4318, 9092, 13133 | ui 5173
+# Host portları yalnızca 127.0.0.1'e bağlanır; aynı ağdaki başka makineler erişemez.
+
+name: depmap-platform
+
+services:
+  neo4j:
+    image: neo4j:5.26.16-community
+    container_name: depmap-neo4j
+    environment:
+      # Varsayılan parola yok: .env'de NEO4J_PASSWORD yoksa compose başlamaz.
+      NEO4J_AUTH: neo4j/${NEO4J_PASSWORD:?NEO4J_PASSWORD gerekli; .env.example dosyasini .env olarak kopyalayip doldurun}
+      # Küçük bellek bütçesi: testbed zaten 7 JVM ve Kafka çalıştırıyor (16 GB makine).
+      NEO4J_server_memory_heap_initial__size: ${NEO4J_HEAP_INITIAL:-256m}
+      NEO4J_server_memory_heap_max__size: ${NEO4J_HEAP_MAX:-512m}
+      NEO4J_server_memory_pagecache_size: ${NEO4J_PAGECACHE:-256m}
+      NEO4J_server_jvm_additional: -XX:+ExitOnOutOfMemoryError
+    ports:
+      - "127.0.0.1:${NEO4J_HTTP_HOST_PORT:-7474}:7474"
+      - "127.0.0.1:${NEO4J_BOLT_HOST_PORT:-7687}:7687"
+    volumes:
+      - neo4j-data:/data
+    deploy:
+      resources:
+        limits:
+          # Heap + pagecache + JVM dışı bellek için pay; heap/pagecache büyütülürse bu da büyütülmeli.
+          memory: ${NEO4J_MEM_LIMIT:-1g}
+    healthcheck:
+      # HTTP portunun açılması yetmez; Cypher sorgusu gerçekten çalışmalı. Parola NEO4J_AUTH'tan okunur.
+      test: ["CMD-SHELL", "cypher-shell -u neo4j -p \"$${NEO4J_AUTH#neo4j/}\" 'RETURN 1' > /dev/null 2>&1"]
+      interval: 10s
+      timeout: 10s
+      retries: 12
+      start_period: 30s
+    restart: unless-stopped
+
+  # Platform servisi ileride (Dockerfile geldiğinde) aşağıdaki biçimde eklenecek. Healthcheck liveness'a
+  # bakar: Neo4j düşünce konteyner yeniden başlatılmasın; Neo4j durumu readiness'ta görünür.
+  # platform:
+  #   build: ...
+  #   environment:
+  #     NEO4J_URI: bolt://neo4j:7687
+  #     NEO4J_USERNAME: neo4j
+  #     NEO4J_PASSWORD: ${NEO4J_PASSWORD:?NEO4J_PASSWORD gerekli}
+  #   ports:
+  #     - "127.0.0.1:${PLATFORM_HOST_PORT:-8080}:8080"
+  #   depends_on:
+  #     neo4j:
+  #       condition: service_healthy
+  #   healthcheck:
+  #     test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://localhost:8080/actuator/health/liveness"]
+  #     interval: 10s
+  #     timeout: 5s
+  #     retries: 12
+  #     start_period: 30s
+
+volumes:
+  neo4j-data:

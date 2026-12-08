@@ -1,0 +1,128 @@
+{
+ "traces": [
+  {
+   "traceID": "fe50f46572e6402fb9f7fdc11257477c",
+   "rootServiceName": "<root span not yet received>",
+   "startTimeUnixNano": "1796670999285019968",
+   "durationMs": 1482,
+   "spanSet": {
+    "spans": [
+     {
+      "spanID": "542c6302a4f2c8f6",
+      "startTimeUnixNano": "1796670999297009213",
+      "durationNanos": "3164696",
+      "attributes": [
+       {
+        "key": "kind",
+        "value": {
+         "stringValue": "client"
+        }
+       }
+      ]
+     },
+     {
+      "spanID": "af22c6a2dcf78e70",
+      "startTimeUnixNano": "1796670999291060111",
+      "durationNanos": "12606369",
+      "attributes": [
+       {
+        "key": "kind",
+        "value": {
+         "stringValue": "client"
+        }
+       }
+      ]
+     },
+     {
+      "spanID": "316d1dcc9b503c2f",
+      "startTimeUnixNano": "1796670999304481737",
+      "durationNanos": "8223193",
+      "attributes": [
+       {
+        "key": "kind",
+        "value": {
+         "stringValue": "client"
+        }
+       }
+      ]
+     }
+    ],
+    "matched": 9
+   },
+   "spanSets": [
+    {
+     "spans": [
+      {
+       "spanID": "542c6302a4f2c8f6",
+       "startTimeUnixNano": "1796670999297009213",
+       "durationNanos": "3164696",
+       "attributes": [
+        {
+         "key": "kind",
+         "value": {
+          "stringValue": "client"
+         }
+        }
+       ]
+      },
+      {
+       "spanID": "af22c6a2dcf78e70",
+       "startTimeUnixNano": "1796670999291060111",
+       "durationNanos": "12606369",
+       "attributes": [
+        {
+         "key": "kind",
+         "value": {
+          "stringValue": "client"
+         }
+        }
+       ]
+      },
+      {
+       "spanID": "316d1dcc9b503c2f",
+       "startTimeUnixNano": "1796670999304481737",
+       "durationNanos": "8223193",
+       "attributes": [
+        {
+         "key": "kind",
+         "value": {
+          "stringValue": "client"
+         }
+        }
+       ]
+      }
+     ],
+     "matched": 9
+    }
+   ],
+   "serviceStats": {
+    "account": {
+     "spanCount": 2
+    },
+    "channel-api": {
+     "spanCount": 2
+    },
+    "customer": {
+     "spanCount": 2
+    },
+    "fraud": {
+     "spanCount": 2
+    },
+    "ledger": {
+     "spanCount": 2
+    },
+    "notification": {
+     "spanCount": 2
+    },
+    "transfer": {
+     "spanCount": 5
+    }
+   }
+  }
+ ],
+ "metrics": {
+  "inspectedBytes": "390352",
+  "completedJobs": 1,
+  "totalJobs": 1
+ }
+}

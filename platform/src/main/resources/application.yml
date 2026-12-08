@@ -1,0 +1,74 @@
+# Tüm ayarlar ortam değişkeniyle verilir (Mimari bölüm 9); ":" sonrası yerel geliştirme varsayılanıdır.
+# Gizli bilgi için varsayılan yoktur: NEO4J_PASSWORD verilmezse bağlantı kurulamaz ve readiness DOWN olur.
+
+spring:
+  application:
+    name: depmap-platform
+  neo4j:
+    uri: ${NEO4J_URI:bolt://localhost:7687}
+    authentication:
+      username: ${NEO4J_USERNAME:neo4j}
+      password: ${NEO4J_PASSWORD:}
+    # Neo4j kapalıyken açılış ve health kontrolü uzun süre beklemesin.
+    connection-timeout: ${NEO4J_CONNECTION_TIMEOUT:5s}
+
+server:
+  port: ${SERVER_PORT:8080}
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health
+  endpoint:
+    health:
+      show-components: always
+      probes:
+        enabled: true
+      group:
+        # Liveness Neo4j'den bağımsızdır: Neo4j düşünce konteyner yeniden başlatılmamalı.
+        liveness:
+          include: livenessState
+        # Readiness Neo4j'ye bağlıdır: Neo4j yoksa trafik alınmaz.
+        readiness:
+          include: readinessState,neo4j
+
+depmap:
+  tempo:
+    url: ${TEMPO_URL:http://localhost:3200}
+    lookback: ${TEMPO_LOOKBACK:15m}
+    # Pencerede çekilecek en fazla trace. callCount bu örnekteki gözlem sayısıdır; güven skorundaki
+    # sıklık bonusu (callCount >= 100) küçük limitle hiç tetiklenmez. Tavana dayanılırsa WARN loglanır.
+    search-limit: ${TEMPO_SEARCH_LIMIT:500}
+    # Tempo'ya giden her istek (arama ve tek trace okuma) için bağlantı ve okuma zaman aşımı.
+    timeout: ${TEMPO_TIMEOUT:10s}
+  static-scan:
+    repo-root: ${STATIC_REPO_ROOT:testbed}
+  catalog:
+    # Göreli yollar repo kökünden çalıştırmaya göredir; konteynerde mutlak yol verilir.
+    services-file: ${SERVICES_YAML_PATH:config/services.yaml}
+    dependencies-file: ${DEPENDENCIES_YAML_PATH:config/dependencies.yaml}
+    # services.yaml'da olmayan servise verilecek tier (Analiz Kuralları bölüm 7).
+    default-tier: ${CATALOG_DEFAULT_TIER:2}
+  analysis:
+    default-depth: ${ANALYSIS_DEFAULT_DEPTH:5}
+    # Güveni bu değere ulaşan kenar KESIN, altı POTANSIYEL (Analiz Kuralları bölüm 2).
+    certain-threshold: ${ANALYSIS_CERTAIN_THRESHOLD:7}
+  # Kenar güven skoru (Analiz Kuralları bölüm 2 ve 7): en yüksek kaynak puanı + diğer her kaynak
+  # için +1 + sıklık bonusu, üst sınır 10.
+  confidence:
+    trace-score: ${CONFIDENCE_TRACE_SCORE:7}
+    manual-score: ${CONFIDENCE_MANUAL_SCORE:7}
+    static-score: ${CONFIDENCE_STATIC_SCORE:3}
+    # Son TRACE gözlemi stale-days'ten eskiyse TRACE bu puanı alır.
+    stale-trace-score: ${CONFIDENCE_STALE_TRACE_SCORE:4}
+    # Pencerede callCount bu değere ulaşırsa +1 (bayat TRACE'e verilmez).
+    frequency-threshold: ${CONFIDENCE_FREQUENCY_THRESHOLD:100}
+    stale-days: ${CONFIDENCE_STALE_DAYS:7}
+  ingest:
+    # Bir tur bittikten sonra bir sonrakine kadar beklenen süre.
+    interval: ${INGEST_INTERVAL:5m}
+    # Uygulama kalktıktan sonra ilk tura kadar beklenen süre.
+    initial-delay: ${INGEST_INITIAL_DELAY:15s}
+    # false ise zamanlayıcı kurulmaz; istek üzerine tetikleme (E3) yine çalışır.
+    enabled: ${INGEST_ENABLED:true}

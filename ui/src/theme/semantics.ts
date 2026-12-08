@@ -1,3 +1,4 @@
+import type { RiskLevel } from '../api/types';
 // Anlam sözlüğü: arayüzdeki her anlamın tek tanımı. Bileşenler renk kodu yazmaz, buradan okur.
 // Renk tek başına anlam taşımaz: her anlamın bir çizgi stili ve metinli rozeti de vardır.
 
@@ -74,3 +75,32 @@ export const semanticKeys = Object.keys(semantics) as SemanticKey[];
 export function semanticColor(key: SemanticKey, scheme: ColorScheme): string {
   return semantics[key].color[scheme];
 }
+
+// Harita renkleri. Etki anlamlarından (yukarıdaki sözlük) ayrı tutulur: risk seviyesi düğüm
+// dolgusudur, etki boyaması ileride vurgu olarak bunun üzerine gelir.
+
+/** Düğüm dolgusu: risk seviyesi. Etiket düğümün altında durduğu için dolgu metin taşımaz. */
+export const riskLevelColors: Record<RiskLevel, Record<ColorScheme, string>> = {
+  YUKSEK: { light: '#ff8787', dark: '#e03131' },
+  ORTA: { light: '#ffc078', dark: '#e8590c' },
+  DUSUK: { light: '#8ce99a', dark: '#2f9e44' },
+};
+
+export function riskLevelColor(level: RiskLevel, scheme: ColorScheme): string {
+  return riskLevelColors[level][scheme];
+}
+
+/** Asenkron (Kafka, CONSUMES) kenar rengi; çizgi stili kesinliğe ayrılmıştır. */
+export const asyncEdge: Record<ColorScheme, string> = { light: '#3b5bdb', dark: '#91a7ff' };
+
+export function asyncEdgeColor(scheme: ColorScheme): string {
+  return asyncEdge[scheme];
+}
+
+/** Haritanın nötr renkleri: varsayılan kenar, etiket metni, düğüm çerçevesi. */
+export const mapNeutralColors = {
+  edge: { light: '#868e96', dark: '#909296' },
+  label: { light: '#212529', dark: '#e9ecef' },
+  labelBackground: { light: '#ffffff', dark: '#1a1b1e' },
+  nodeBorder: { light: '#495057', dark: '#c1c2c5' },
+} satisfies Record<string, Record<ColorScheme, string>>;

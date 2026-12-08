@@ -1,0 +1,3 @@
+dependencies:
+  - to: beta
+    type: CALLS

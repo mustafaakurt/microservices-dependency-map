@@ -1,0 +1,4 @@
+dependencies:
+  - from: alpha
+    to: gamma
+    type: CALLS

@@ -1,9 +1,14 @@
-import { Paper, Text, Title } from '@mantine/core';
+import { Group, Paper, Stack, Text, Title } from '@mantine/core';
 import { useGraph } from '../api/queries';
 import { EmptyState, LoadingState } from '../components/AreaStates';
 import { ErrorState } from '../components/ErrorState';
+import { DependencyMap } from '../components/map/DependencyMap';
 
-export function MapArea() {
+export interface MapAreaProps {
+  onServiceSelect?: (serviceId: string) => void;
+}
+
+export function MapArea({ onServiceSelect }: MapAreaProps) {
   const graph = useGraph();
 
   let body;
@@ -14,23 +19,24 @@ export function MapArea() {
   } else if (graph.data.nodes.length === 0) {
     body = <EmptyState>Grafta henüz servis yok. Veri toplama çalıştırıldı mı?</EmptyState>;
   } else {
-    body = (
-      <EmptyState>
-        <Text component="span" fw={600} data-testid="graph-summary">
-          {graph.data.nodes.length} servis, {graph.data.edges.length} bağımlılık
-        </Text>
-        <br />
-        Harita bu alanda çizilecek.
-      </EmptyState>
-    );
+    body = <DependencyMap graph={graph.data} onNodeSelect={onServiceSelect} />;
   }
 
   return (
     <Paper component="section" aria-label="Bağımlılık haritası" withBorder p="md" h="100%">
-      <Title order={2} size="h5" mb="sm">
-        Bağımlılık haritası
-      </Title>
-      {body}
+      <Stack h="100%" gap="sm">
+        <Group justify="space-between">
+          <Title order={2} size="h5">
+            Bağımlılık haritası
+          </Title>
+          {graph.data && (
+            <Text size="sm" c="dimmed" data-testid="graph-summary">
+              {graph.data.nodes.length} servis, {graph.data.edges.length} bağımlılık
+            </Text>
+          )}
+        </Group>
+        <div style={{ flex: 1, minHeight: 0 }}>{body}</div>
+      </Stack>
     </Paper>
   );
 }

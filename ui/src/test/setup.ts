@@ -1,6 +1,6 @@
 import '@testing-library/jest-dom/vitest';
 import { cleanup } from '@testing-library/react';
-import { afterEach } from 'vitest';
+import { afterEach, vi } from 'vitest';
 
 afterEach(() => cleanup());
 
@@ -25,3 +25,16 @@ class ResizeObserverStub {
   disconnect() {}
 }
 window.ResizeObserver = ResizeObserverStub as unknown as typeof ResizeObserver;
+
+// Cytoscape canvas ister; jsdom'da headless çalıştırılır (bkz. cytoscapeHeadless.ts).
+vi.mock('cytoscape', async (importOriginal) => {
+  const real = ((await importOriginal()) as { default: typeof import('cytoscape') }).default;
+  const { cyInstances } = await import('./cytoscapeHeadless');
+  const factory = (options: import('cytoscape').CytoscapeOptions = {}) => {
+    const cy = real({ ...options, container: undefined, headless: true, styleEnabled: true });
+    cyInstances.push(cy);
+    return cy;
+  };
+  factory.use = (ext: import('cytoscape').Ext) => real.use(ext);
+  return { default: factory };
+});

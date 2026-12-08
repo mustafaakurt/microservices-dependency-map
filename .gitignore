@@ -21,3 +21,4 @@ dist/
 # İşletim sistemi
 .DS_Store
 Thumbs.db
+ui/.vite/
