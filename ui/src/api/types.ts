@@ -49,8 +49,8 @@ export interface GraphEdge {
   /** Bağımlı olunan servis. */
   target: string;
   type: string;
-  /** Kafka ilişkilerinde topic adı. */
-  via?: string;
+  /** CONSUMES kenarlarında topic anahtarları (ör. "kafka:transfer.completed"); diğerlerinde null. */
+  via: string[] | null;
   sources: DataSource[];
   confidence: number;
   class: DependencyClass;
