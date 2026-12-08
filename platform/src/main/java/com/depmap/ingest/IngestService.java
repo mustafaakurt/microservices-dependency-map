@@ -37,7 +37,6 @@ import org.slf4j.LoggerFactory;
 public class IngestService implements AutoCloseable {
 
     private static final Logger log = LoggerFactory.getLogger(IngestService.class);
-    private static final double SECONDS_PER_DAY = Duration.ofDays(1).toSeconds();
 
     private final List<SourceAdapter> adapters;
     private final MergeEngine engine;
@@ -57,7 +56,7 @@ public class IngestService implements AutoCloseable {
     /**
      * @param services Service düğümlerine yazılacak katalog meta verisi
      * @param aliases alias -> kanonik servis adı
-     * @param traceWindow TraceAdapter'ın Tempo sorgu penceresi; durumda {@code windowDays} olarak görünür
+     * @param traceWindow TraceAdapter'ın Tempo sorgu penceresi; durumda {@code windowMinutes} olarak görünür
      */
     public IngestService(List<SourceAdapter> adapters, MergeEngine engine, GraphWriter writer,
             Collection<ServiceMeta> services, Map<String, String> aliases, Duration traceWindow, Clock clock) {
@@ -67,7 +66,7 @@ public class IngestService implements AutoCloseable {
         this.services = List.copyOf(services);
         this.aliases = Map.copyOf(aliases);
         this.clock = Objects.requireNonNull(clock, "clock");
-        this.status = new AtomicReference<>(IngestStatus.initial(traceWindow.toSeconds() / SECONDS_PER_DAY));
+        this.status = new AtomicReference<>(IngestStatus.initial(traceWindow.toMinutes()));
     }
 
     /** Turu arka planda başlatır; bir tur sürüyorsa yenisini başlatmaz. */
@@ -111,7 +110,7 @@ public class IngestService implements AutoCloseable {
 
     private void markRunning() {
         status.updateAndGet(s -> new IngestStatus(IngestState.RUNNING, s.lastRunAt(), s.lastRunDurationMs(),
-                s.windowDays(), s.sources(), s.counts(), s.warnings(), s.graphReady()));
+                s.windowMinutes(), s.sources(), s.counts(), s.warnings(), s.graphReady()));
     }
 
     private void runAndRelease() {
@@ -168,7 +167,7 @@ public class IngestService implements AutoCloseable {
         }
 
         long durationMs = TimeUnit.NANOSECONDS.toMillis(System.nanoTime() - startNanos);
-        status.set(new IngestStatus(state, startedAt, durationMs, previous.windowDays(), sources, counts, warnings,
+        status.set(new IngestStatus(state, startedAt, durationMs, previous.windowMinutes(), sources, counts, warnings,
                 ready));
         log.info("Toplama turu bitti: state={}, kaynaklar={}, süre={} ms, sayılar={}", state, sources, durationMs,
                 counts);

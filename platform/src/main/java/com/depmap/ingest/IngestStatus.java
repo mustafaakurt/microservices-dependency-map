@@ -12,7 +12,7 @@ import java.util.Objects;
  * değişikliği yeni bir nesnedir.
  *
  * @param lastRunAt son turun başladığı an; ilk tur bitene kadar null
- * @param windowDays TraceAdapter'ın Tempo sorgu penceresi, gün cinsinden (ondalıklı olabilir)
+ * @param windowMinutes TraceAdapter'ın Tempo sorgu penceresi, dakika cinsinden
  * @param counts son başarılı yazımdan sonraki sayılar; ilk başarılı yazıma kadar null
  * @param graphReady en az bir yazım başarıyla tamamlandı mı
  */
@@ -20,7 +20,7 @@ public record IngestStatus(
         IngestState state,
         Instant lastRunAt,
         Long lastRunDurationMs,
-        double windowDays,
+        long windowMinutes,
         Map<Source, SourceState> sources,
         GraphCounts counts,
         List<String> warnings,
@@ -32,7 +32,7 @@ public record IngestStatus(
         warnings = List.copyOf(warnings);
     }
 
-    static IngestStatus initial(double windowDays) {
-        return new IngestStatus(IngestState.IDLE, null, null, windowDays, Map.of(), null, List.of(), false);
+    static IngestStatus initial(long windowMinutes) {
+        return new IngestStatus(IngestState.IDLE, null, null, windowMinutes, Map.of(), null, List.of(), false);
     }
 }

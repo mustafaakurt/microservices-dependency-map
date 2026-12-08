@@ -178,7 +178,7 @@ export interface IngestStatus {
   state: IngestState;
   lastRunAt: string;
   lastRunDurationMs: number;
-  windowDays: number;
+  windowMinutes: number;
   sources: Record<DataSource, SourceState>;
   counts: { services: number; edges: number };
   warnings: string[];

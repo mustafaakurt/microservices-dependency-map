@@ -164,10 +164,10 @@ class IngestServiceTest {
     }
 
     @Test
-    void windowDaysIsTempoLookbackInDays() {
+    void windowMinutesIsTempoLookbackInMinutes() {
         IngestStatus status = service(adapter(Source.MANUAL, () -> List.of(call()))).status();
 
-        assertThat(status.windowDays()).isEqualTo(15.0 / (24 * 60));
+        assertThat(status.windowMinutes()).isEqualTo(15L);
     }
 
     // --- yardımcılar ---
