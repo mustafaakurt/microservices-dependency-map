@@ -66,4 +66,9 @@ depmap:
     frequency-threshold: ${CONFIDENCE_FREQUENCY_THRESHOLD:100}
     stale-days: ${CONFIDENCE_STALE_DAYS:7}
   ingest:
+    # Bir tur bittikten sonra bir sonrakine kadar beklenen süre.
     interval: ${INGEST_INTERVAL:5m}
+    # Uygulama kalktıktan sonra ilk tura kadar beklenen süre.
+    initial-delay: ${INGEST_INITIAL_DELAY:15s}
+    # false ise zamanlayıcı kurulmaz; istek üzerine tetikleme (E3) yine çalışır.
+    enabled: ${INGEST_ENABLED:true}

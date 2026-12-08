@@ -98,6 +98,13 @@ public class GraphWriter {
                                      sources: row.sources, via: row.via}]->(b)
             """;
 
+    private static final String COUNTS = """
+            CALL { MATCH (s:Service) RETURN count(s) AS services }
+            CALL { MATCH (:Service)-[r:CALLS|PUBLISHES|CONSUMES]->() RETURN count(r) AS edges }
+            CALL { MATCH (:Service)-[d:DEPENDS_ON]->(:Service) RETURN count(d) AS dependsOn }
+            RETURN services, edges, dependsOn
+            """;
+
     private final Neo4jClient client;
     private final TransactionTemplate transaction;
     private final ConfidenceScorer scorer;
@@ -117,6 +124,14 @@ public class GraphWriter {
      * @param services katalog meta verisi
      * @param now bayatlığın ölçüldüğü an
      */
+    /** Durum ekranı için sayılar; temel kenarlardan yalnızca servisler arası ilişki tipleri sayılır. */
+    public GraphCounts counts() {
+        return client.query(COUNTS).fetchAs(GraphCounts.class)
+                .mappedBy((types, record) -> new GraphCounts(record.get("services").asLong(),
+                        record.get("edges").asLong(), record.get("dependsOn").asLong()))
+                .one().orElseThrow();
+    }
+
     public void write(MergeResult result, Collection<ServiceMeta> services, Instant now) {
         Objects.requireNonNull(result, "result");
         Objects.requireNonNull(services, "services");
