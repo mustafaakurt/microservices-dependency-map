@@ -3,31 +3,23 @@ package com.depmap.analysis;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.within;
 
-import java.time.Instant;
 import java.util.EnumSet;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.function.Predicate;
-import java.util.stream.Collectors;
 
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.MethodSource;
 
-import com.depmap.adapter.NodeRef;
-import com.depmap.adapter.RelationMetrics;
 import com.depmap.adapter.RelationType;
 import com.depmap.adapter.Source;
-import com.depmap.merge.Confidence;
-import com.depmap.merge.ConfidenceRules;
-import com.depmap.merge.ConfidenceScorer;
-import com.depmap.merge.DependencyDeriver;
 import com.depmap.merge.DerivedDependency;
 import com.depmap.merge.EdgeClass;
-import com.depmap.merge.MergedEdge;
 import com.depmap.testsupport.GroundTruth;
+import com.depmap.testsupport.GroundTruthGraph;
 
 /**
  * Graf ölçümleri (Analiz Kuralları bölüm 4, 6 ve 8). Graf {@code config/ground-truth.yaml}
@@ -35,14 +27,9 @@ import com.depmap.testsupport.GroundTruth;
  */
 class GraphMetricsCalculatorTest {
 
-    private static final int CERTAIN_THRESHOLD = 7;
+    private static final int CERTAIN_THRESHOLD = GroundTruthGraph.CERTAIN_THRESHOLD;
     private static final int DEFAULT_DEPTH = 5;
     private static final double SPOF_IMPACT_RATIO = 0.70;
-    private static final Instant NOW = Instant.parse("2026-12-13T10:00:00Z");
-    private static final ConfidenceRules RULES = new ConfidenceRules(7, 7, 3, 4, 100, 7, CERTAIN_THRESHOLD);
-
-    /** Kodda olup canlı trafikte görülmeyen transfer → notification kenarı (yalnızca STATIC). */
-    private static final int HIDDEN_RELATION_ID = 9;
 
     private final GraphMetricsCalculator calculator =
             new GraphMetricsCalculator(CERTAIN_THRESHOLD, SPOF_IMPACT_RATIO, DEFAULT_DEPTH);
@@ -209,27 +196,13 @@ class GraphMetricsCalculatorTest {
     // --- Yardımcılar ---
 
     private static List<DerivedDependency> groundTruthGraph() {
-        return graphOf(GroundTruth.relations());
+        return GroundTruthGraph.full();
     }
 
     private static List<DerivedDependency> graphWithoutHiddenEdge() {
-        return graphOf(GroundTruth.relations().stream().filter(r -> r.id() != HIDDEN_RELATION_ID).toList());
+        return GroundTruthGraph.withoutHiddenEdge();
     }
 
-    /** Ground truth ilişkilerinden beklenen kaynaklarla, taze TRACE ve sıklık bonusu olmadan graf. */
-    private static List<DerivedDependency> graphOf(List<GroundTruth.Relation> relations) {
-        ConfidenceScorer scorer = new ConfidenceScorer(RULES);
-        List<MergedEdge> edges = relations.stream().map(r -> {
-            Set<Source> sources = r.expectedSources().stream().map(Source::valueOf)
-                    .collect(Collectors.toCollection(() -> EnumSet.noneOf(Source.class)));
-            Instant traceLastSeen = sources.contains(Source.TRACE) ? NOW : null;
-            Confidence confidence = scorer.score(sources, null, traceLastSeen, NOW);
-            NodeRef to = r.type() == RelationType.CALLS ? NodeRef.service(r.to()) : NodeRef.topic(r.to());
-            return new MergedEdge(r.type(), NodeRef.service(r.from()), to, sources, confidence.value(),
-                    confidence.edgeClass(), RelationMetrics.NONE, NOW, NOW, traceLastSeen);
-        }).toList();
-        return new DependencyDeriver(CERTAIN_THRESHOLD).derive(edges);
-    }
 
     private static DerivedDependency dependency(String from, String to, int confidence) {
         EdgeClass edgeClass = confidence >= CERTAIN_THRESHOLD ? EdgeClass.KESIN : EdgeClass.POTANSIYEL;

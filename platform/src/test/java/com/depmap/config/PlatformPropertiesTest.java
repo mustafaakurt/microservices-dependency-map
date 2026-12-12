@@ -11,6 +11,7 @@ import org.springframework.boot.context.properties.EnableConfigurationProperties
 import org.springframework.boot.test.context.runner.ApplicationContextRunner;
 import org.springframework.context.annotation.Configuration;
 
+import com.depmap.analysis.RiskRules;
 import com.depmap.merge.ConfidenceRules;
 
 /** application.yml'deki ${ORTAM_DEGISKENI:varsayilan} eşlemesinin doğru bağlandığını sınar. */
@@ -132,6 +133,39 @@ class PlatformPropertiesTest {
         runner.withPropertyValues("CONFIDENCE_FREQUENCY_THRESHOLD=0").run(ctx -> assertThat(ctx).hasFailed());
         runner.withPropertyValues("CONFIDENCE_STALE_DAYS=0").run(ctx -> assertThat(ctx).hasFailed());
         runner.withPropertyValues("ANALYSIS_CERTAIN_THRESHOLD=0").run(ctx -> assertThat(ctx).hasFailed());
+    }
+
+    @Test
+    void riskDefaultsMatchAnalysisRulesSections5And7() {
+        runner.run(ctx -> {
+            PlatformProperties p = ctx.getBean(PlatformProperties.class);
+            // E 35, T 25, F 15, B 15, V 10; Yüksek ≥ 70, Orta ≥ 40; tier 1,0 / 0,6 / 0,3.
+            assertThat(p.riskRules()).isEqualTo(new RiskRules(35, 25, 15, 15, 10, 70, 40, 1.0, 0.6, 0.3));
+        });
+    }
+
+    @Test
+    void riskSettingsComeFromEnvironment() {
+        runner.withPropertyValues(
+                        "RISK_WEIGHT_IMPACT=40",
+                        "RISK_WEIGHT_TIER=20",
+                        "RISK_WEIGHT_FAN_IN=10",
+                        "RISK_WEIGHT_BETWEENNESS=20",
+                        "RISK_WEIGHT_CALL_VOLUME=10",
+                        "RISK_LEVEL_HIGH=80",
+                        "RISK_LEVEL_MEDIUM=50",
+                        "RISK_TIER1_FACTOR=0.9",
+                        "RISK_TIER2_FACTOR=0.5",
+                        "RISK_TIER3_FACTOR=0.2")
+                .run(ctx -> assertThat(ctx.getBean(PlatformProperties.class).riskRules())
+                        .isEqualTo(new RiskRules(40, 20, 10, 20, 10, 80, 50, 0.9, 0.5, 0.2)));
+    }
+
+    @Test
+    void invalidRiskSettingsFailStartup() {
+        runner.withPropertyValues("RISK_WEIGHT_IMPACT=36").run(ctx -> assertThat(ctx).hasFailed());
+        runner.withPropertyValues("RISK_LEVEL_MEDIUM=70").run(ctx -> assertThat(ctx).hasFailed());
+        runner.withPropertyValues("RISK_TIER1_FACTOR=1.5").run(ctx -> assertThat(ctx).hasFailed());
     }
 
     @Configuration
