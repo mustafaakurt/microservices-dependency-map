@@ -34,6 +34,7 @@ public record PlatformProperties(
         Objects.requireNonNull(risk, "depmap.risk");
         // Kurallar ConfidenceRules'ta tek yerde doğrulanır; geçersiz değer açılışı durdurur.
         toRules(confidence, analysis);
+        toRiskRules(risk);
     }
 
     /** Güven skoru kuralları (Analiz Kuralları bölüm 2 ve 7). */
@@ -43,7 +44,18 @@ public record PlatformProperties(
 
     /** Risk skoru kuralları (Analiz Kuralları bölüm 5 ve 7); varsayılan tier {@code catalog().defaultTier()}. */
     public RiskRules riskRules() {
-        throw new UnsupportedOperationException("D3: henüz yazılmadı");
+        return toRiskRules(risk);
+    }
+
+    private static RiskRules toRiskRules(Risk risk) {
+        Risk.Weights w = risk.weights();
+        try {
+            return new RiskRules(w.impact(), w.tier(), w.fanIn(), w.betweenness(), w.callVolume(),
+                    risk.levels().high(), risk.levels().medium(),
+                    risk.tierFactors().tier1(), risk.tierFactors().tier2(), risk.tierFactors().tier3());
+        } catch (IllegalArgumentException e) {
+            throw new IllegalArgumentException("depmap.risk: " + e.getMessage(), e);
+        }
     }
 
     private static ConfidenceRules toRules(Confidence confidence, Analysis analysis) {
