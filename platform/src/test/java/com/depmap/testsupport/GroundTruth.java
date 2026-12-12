@@ -13,6 +13,7 @@ import java.util.Map;
 import org.yaml.snakeyaml.Yaml;
 
 import com.depmap.adapter.RelationType;
+import com.depmap.merge.EdgeClass;
 
 /**
  * {@code config/ground-truth.yaml} ilişki listesi. Testler beklenen değeri koddan değil bu dosyadan
@@ -33,15 +34,45 @@ public final class GroundTruth {
     public record Impacted(String service, int distance) {
     }
 
+    /** Etki senaryosundaki bir servis ve senaryodaki listesine göre sınıfı (certain → KESIN). */
+    public record ClassifiedImpact(String service, int distance, EdgeClass impactClass) {
+    }
+
     private GroundTruth() {
+    }
+
+    /** {@code changed} servisi değişince etkilenenler, ground truth'taki sınıflarıyla. */
+    @SuppressWarnings("unchecked")
+    public static List<ClassifiedImpact> classifiedImpactOf(String changed) {
+        Map<String, Object> scenario = scenario(changed);
+        List<ClassifiedImpact> result = new ArrayList<>();
+        for (String key : List.of("certain", "potential")) {
+            EdgeClass impactClass = "certain".equals(key) ? EdgeClass.KESIN : EdgeClass.POTANSIYEL;
+            for (Map<String, Object> m : (List<Map<String, Object>>) scenario.get(key)) {
+                result.add(new ClassifiedImpact((String) m.get("service"), (Integer) m.get("distance"), impactClass));
+            }
+        }
+        return result;
+    }
+
+    /** Etki senaryosu tanımlı servisler, dosyadaki sırayla. */
+    @SuppressWarnings("unchecked")
+    public static List<String> impactScenarios() {
+        List<Map<String, Object>> scenarios = (List<Map<String, Object>>) load().get("impact");
+        return scenarios.stream().map(s -> (String) s.get("changed")).toList();
+    }
+
+    @SuppressWarnings("unchecked")
+    private static Map<String, Object> scenario(String changed) {
+        List<Map<String, Object>> scenarios = (List<Map<String, Object>>) load().get("impact");
+        return scenarios.stream().filter(s -> changed.equals(s.get("changed"))).findFirst()
+                .orElseThrow(() -> new IllegalArgumentException("etki senaryosu yok: " + changed));
     }
 
     /** {@code changed} servisi değişince etkilenenler: kesin ve potansiyel birlikte. */
     @SuppressWarnings("unchecked")
     public static List<Impacted> impactOf(String changed) {
-        List<Map<String, Object>> scenarios = (List<Map<String, Object>>) load().get("impact");
-        Map<String, Object> scenario = scenarios.stream().filter(s -> changed.equals(s.get("changed"))).findFirst()
-                .orElseThrow(() -> new IllegalArgumentException("etki senaryosu yok: " + changed));
+        Map<String, Object> scenario = scenario(changed);
         List<Impacted> result = new ArrayList<>();
         for (String key : List.of("certain", "potential")) {
             for (Map<String, Object> m : (List<Map<String, Object>>) scenario.get(key)) {
