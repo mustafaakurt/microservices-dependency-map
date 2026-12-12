@@ -5,7 +5,6 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.junit.jupiter.api.Assertions.assertTimeoutPreemptively;
 
 import java.time.Duration;
-import java.time.Instant;
 import java.util.EnumSet;
 import java.util.List;
 import java.util.Set;
@@ -15,18 +14,12 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.MethodSource;
 
-import com.depmap.adapter.NodeRef;
-import com.depmap.adapter.RelationMetrics;
 import com.depmap.adapter.RelationType;
 import com.depmap.adapter.Source;
-import com.depmap.merge.Confidence;
-import com.depmap.merge.ConfidenceRules;
-import com.depmap.merge.ConfidenceScorer;
-import com.depmap.merge.DependencyDeriver;
 import com.depmap.merge.DerivedDependency;
 import com.depmap.merge.EdgeClass;
-import com.depmap.merge.MergedEdge;
 import com.depmap.testsupport.GroundTruth;
+import com.depmap.testsupport.GroundTruthGraph;
 
 /**
  * Etki analizi (Analiz Kuralları bölüm 3 ve 8). Graf {@code config/ground-truth.yaml} ilişkilerinden
@@ -34,13 +27,8 @@ import com.depmap.testsupport.GroundTruth;
  */
 class ImpactAnalyzerTest {
 
-    private static final int CERTAIN_THRESHOLD = 7;
+    private static final int CERTAIN_THRESHOLD = GroundTruthGraph.CERTAIN_THRESHOLD;
     private static final int DEFAULT_DEPTH = 5;
-    private static final Instant NOW = Instant.parse("2026-12-13T10:00:00Z");
-    private static final ConfidenceRules RULES = new ConfidenceRules(7, 7, 3, 4, 100, 7, CERTAIN_THRESHOLD);
-
-    /** Kodda olup canlı trafikte görülmeyen transfer → notification kenarı. */
-    private static final int HIDDEN_RELATION_ID = 9;
 
     private final ImpactAnalyzer analyzer = new ImpactAnalyzer(CERTAIN_THRESHOLD);
 
@@ -143,8 +131,7 @@ class ImpactAnalyzerTest {
 
     @Test
     void withoutHiddenStaticEdgeCertainImpactsStayAndLedgerHasNoPotential() {
-        List<DerivedDependency> graph = graphOf(GroundTruth.relations().stream()
-                .filter(r -> r.id() != HIDDEN_RELATION_ID).toList());
+        List<DerivedDependency> graph = GroundTruthGraph.withoutHiddenEdge();
 
         assertThat(certainServices(analyzer.analyze(graph, "account", DEFAULT_DEPTH)))
                 .isEqualTo(expectedCertain("account"));
@@ -171,23 +158,9 @@ class ImpactAnalyzerTest {
     }
 
     private static List<DerivedDependency> groundTruthGraph() {
-        return graphOf(GroundTruth.relations());
+        return GroundTruthGraph.full();
     }
 
-    /** Ground truth ilişkilerinden beklenen kaynaklarla, taze TRACE ve sıklık bonusu olmadan graf. */
-    private static List<DerivedDependency> graphOf(List<GroundTruth.Relation> relations) {
-        ConfidenceScorer scorer = new ConfidenceScorer(RULES);
-        List<MergedEdge> edges = relations.stream().map(r -> {
-            Set<Source> sources = r.expectedSources().stream().map(Source::valueOf)
-                    .collect(Collectors.toCollection(() -> EnumSet.noneOf(Source.class)));
-            Instant traceLastSeen = sources.contains(Source.TRACE) ? NOW : null;
-            Confidence confidence = scorer.score(sources, null, traceLastSeen, NOW);
-            NodeRef to = r.type() == RelationType.CALLS ? NodeRef.service(r.to()) : NodeRef.topic(r.to());
-            return new MergedEdge(r.type(), NodeRef.service(r.from()), to, sources, confidence.value(),
-                    confidence.edgeClass(), RelationMetrics.NONE, NOW, NOW, traceLastSeen);
-        }).toList();
-        return new DependencyDeriver(CERTAIN_THRESHOLD).derive(edges);
-    }
 
     private static DerivedDependency dependency(String from, String to, int confidence) {
         EdgeClass edgeClass = confidence >= CERTAIN_THRESHOLD ? EdgeClass.KESIN : EdgeClass.POTANSIYEL;
