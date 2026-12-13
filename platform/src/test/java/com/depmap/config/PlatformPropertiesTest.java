@@ -168,6 +168,21 @@ class PlatformPropertiesTest {
         runner.withPropertyValues("RISK_TIER1_FACTOR=1.5").run(ctx -> assertThat(ctx).hasFailed());
     }
 
+    @Test
+    void spofImpactRatioDefaultsToAnalysisRulesSection7AndComesFromEnvironment() {
+        runner.run(ctx -> assertThat(ctx.getBean(PlatformProperties.class).analysis().spofImpactRatio())
+                .isEqualTo(0.70));
+        runner.withPropertyValues("SPOF_IMPACT_RATIO=0.5")
+                .run(ctx -> assertThat(ctx.getBean(PlatformProperties.class).analysis().spofImpactRatio())
+                        .isEqualTo(0.5));
+    }
+
+    @Test
+    void spofImpactRatioOutsideRangeFailsStartup() {
+        runner.withPropertyValues("SPOF_IMPACT_RATIO=0").run(ctx -> assertThat(ctx).hasFailed());
+        runner.withPropertyValues("SPOF_IMPACT_RATIO=1.5").run(ctx -> assertThat(ctx).hasFailed());
+    }
+
     @Configuration
     @EnableConfigurationProperties(PlatformProperties.class)
     static class Config {

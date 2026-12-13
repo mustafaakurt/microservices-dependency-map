@@ -1,0 +1,74 @@
+[
+  {
+    "name": "account",
+    "team": "Hesap Ekibi",
+    "domain": "Hesaplar",
+    "tier": 1,
+    "external": false,
+    "riskScore": 71.3,
+    "riskLevel": "YUKSEK"
+  },
+  {
+    "name": "channel-api",
+    "team": "Kanallar Ekibi",
+    "domain": "Kanallar",
+    "tier": 1,
+    "external": false,
+    "riskScore": 25.0,
+    "riskLevel": "DUSUK"
+  },
+  {
+    "name": "core-banking",
+    "team": "Hesap Ekibi",
+    "domain": "Hesaplar",
+    "tier": 1,
+    "external": true,
+    "riskScore": 37.1,
+    "riskLevel": "DUSUK"
+  },
+  {
+    "name": "customer",
+    "team": "Müşteri Ekibi",
+    "domain": "Müşteri",
+    "tier": 2,
+    "external": false,
+    "riskScore": 63.6,
+    "riskLevel": "ORTA"
+  },
+  {
+    "name": "fraud",
+    "team": "Risk Ekibi",
+    "domain": "Risk",
+    "tier": 2,
+    "external": false,
+    "riskScore": 43.7,
+    "riskLevel": "ORTA"
+  },
+  {
+    "name": "ledger",
+    "team": "Hesap Ekibi",
+    "domain": "Hesaplar",
+    "tier": 2,
+    "external": false,
+    "riskScore": 32.9,
+    "riskLevel": "DUSUK"
+  },
+  {
+    "name": "notification",
+    "team": "İletişim Ekibi",
+    "domain": "İletişim",
+    "tier": 3,
+    "external": false,
+    "riskScore": 7.5,
+    "riskLevel": "DUSUK"
+  },
+  {
+    "name": "transfer",
+    "team": "Ödemeler Ekibi",
+    "domain": "Ödemeler",
+    "tier": 1,
+    "external": false,
+    "riskScore": 62.6,
+    "riskLevel": "ORTA"
+  }
+]

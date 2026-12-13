@@ -54,6 +54,8 @@ depmap:
     default-depth: ${ANALYSIS_DEFAULT_DEPTH:5}
     # Güveni bu değere ulaşan kenar KESIN, altı POTANSIYEL (Analiz Kuralları bölüm 2).
     certain-threshold: ${ANALYSIS_CERTAIN_THRESHOLD:7}
+    # Kesin etkisi diğer servislerin bu oranına ulaşan servis SPOF adayıdır (Analiz Kuralları bölüm 6 ve 7).
+    spof-impact-ratio: ${SPOF_IMPACT_RATIO:0.70}
   # Kenar güven skoru (Analiz Kuralları bölüm 2 ve 7): en yüksek kaynak puanı + diğer her kaynak
   # için +1 + sıklık bonusu, üst sınır 10.
   confidence:

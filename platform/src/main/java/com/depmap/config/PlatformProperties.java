@@ -104,12 +104,20 @@ public record PlatformProperties(
         }
     }
 
-    /** Analiz servisi: varsayılan etki derinliği; güveni bu eşiğe ulaşan kenar KESIN sayılır. */
-    public record Analysis(int defaultDepth, int certainThreshold) {
+    /**
+     * Analiz servisi: varsayılan etki derinliği; güveni bu eşiğe ulaşan kenar KESIN sayılır; kesin etkisi
+     * diğer servislerin bu oranına ulaşan servis SPOF adayıdır.
+     */
+    public record Analysis(int defaultDepth, int certainThreshold, double spofImpactRatio) {
         public Analysis {
             if (defaultDepth < 1) {
                 throw new IllegalArgumentException(
                         "depmap.analysis.default-depth (ANALYSIS_DEFAULT_DEPTH) en az 1 olmalı: " + defaultDepth);
+            }
+            if (!(spofImpactRatio > 0 && spofImpactRatio <= 1)) {
+                throw new IllegalArgumentException(
+                        "depmap.analysis.spof-impact-ratio (SPOF_IMPACT_RATIO) 0'dan büyük ve en fazla 1 olmalı: "
+                                + spofImpactRatio);
             }
         }
     }

@@ -1,0 +1,239 @@
+package com.depmap.api;
+
+import static org.assertj.core.api.Assertions.assertThat;
+
+import com.depmap.adapter.NodeRef;
+import com.depmap.adapter.RawRelation;
+import com.depmap.adapter.RelationMetrics;
+import com.depmap.adapter.RelationType;
+import com.depmap.adapter.Source;
+import com.depmap.adapter.catalog.CatalogAdapter;
+import com.depmap.adapter.catalog.ServiceInfo;
+import com.depmap.adapter.manual.ManualAdapter;
+import com.depmap.adapter.trace.TempoClient;
+import com.depmap.adapter.trace.TraceAdapter;
+import com.depmap.graph.GraphReader;
+import com.depmap.graph.GraphWriter;
+import com.depmap.graph.ServiceMeta;
+import com.depmap.merge.MergeEngine;
+import com.depmap.merge.MergeResult;
+import com.depmap.testsupport.GroundTruth;
+import com.depmap.testsupport.JsonShape;
+import com.fasterxml.jackson.core.util.DefaultIndenter;
+import com.fasterxml.jackson.core.util.DefaultPrettyPrinter;
+import com.fasterxml.jackson.core.util.Separators;
+import com.depmap.testsupport.TempoFixtures;
+import com.fasterxml.jackson.databind.JsonNode;
+import com.fasterxml.jackson.databind.ObjectMapper;
+import com.fasterxml.jackson.databind.ObjectWriter;
+import com.fasterxml.jackson.databind.node.ObjectNode;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.time.Clock;
+import java.time.Duration;
+import java.time.Instant;
+import java.time.ZoneOffset;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.UUID;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.boot.test.web.client.TestRestTemplate;
+import org.springframework.data.neo4j.core.Neo4jClient;
+import org.springframework.http.HttpStatus;
+import org.springframework.http.ResponseEntity;
+import org.springframework.test.context.DynamicPropertyRegistry;
+import org.springframework.test.context.DynamicPropertySource;
+import org.springframework.test.web.client.MockRestServiceServer;
+import org.springframework.web.client.RestClient;
+import org.testcontainers.containers.Neo4jContainer;
+import org.testcontainers.junit.jupiter.Container;
+import org.testcontainers.junit.jupiter.Testcontainers;
+
+/**
+ * Uçtan uca: test ortamı verisi (kayıtlı Tempo yanıtları ve config/ YAML'ları) gerçek GraphWriter ile
+ * Neo4j'ye yazılır, uçlar gerçek GraphReader üzerinden okur. Docker gerektirir.
+ */
+@Testcontainers
+@SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT)
+class ApiIT {
+
+    @Container
+    static final Neo4jContainer<?> NEO4J = new Neo4jContainer<>("neo4j:5.26.16-community")
+            .withAdminPassword(UUID.randomUUID().toString());
+
+    private static final Instant NOW = Instant.parse("2026-12-07T19:20:00Z");
+    private static final Path CONFIG = Path.of("..", "config").toAbsolutePath().normalize();
+    private static final ObjectMapper MAPPER = new ObjectMapper();
+    // İki boşluk girinti, LF ve "alan": değer biçimi; dosyalar elle okunabilsin.
+    private static final ObjectWriter PRETTY = MAPPER.writer(new DefaultPrettyPrinter()
+            .withObjectIndenter(new DefaultIndenter("  ", "\n"))
+            .withArrayIndenter(new DefaultIndenter("  ", "\n"))
+            .withSeparators(Separators.createDefaultInstance()
+                    .withObjectFieldValueSpacing(Separators.Spacing.AFTER)));
+
+    @DynamicPropertySource
+    static void properties(DynamicPropertyRegistry registry) {
+        registry.add("NEO4J_URI", NEO4J::getBoltUrl);
+        registry.add("NEO4J_PASSWORD", NEO4J::getAdminPassword);
+        registry.add("SERVICES_YAML_PATH", () -> CONFIG.resolve("services.yaml").toString());
+        registry.add("DEPENDENCIES_YAML_PATH", () -> CONFIG.resolve("dependencies.yaml").toString());
+        registry.add("INGEST_ENABLED", () -> "false");
+    }
+
+    @Autowired
+    TestRestTemplate http;
+
+    @Autowired
+    Neo4jClient client;
+
+    @Autowired
+    GraphWriter writer;
+
+    @Autowired
+    MergeEngine mergeEngine;
+
+    @Autowired
+    GraphReader reader;
+
+    @BeforeEach
+    void emptyGraph() {
+        client.query("MATCH (n) DETACH DELETE n").run();
+    }
+
+    @Test
+    void accountImpactHasSixCertainServicesFromGroundTruth() throws Exception {
+        writeTestEnvironment();
+
+        ResponseEntity<String> response = http.getForEntity("/api/v1/impact?service=account", String.class);
+
+        assertThat(response.getStatusCode()).isEqualTo(HttpStatus.OK);
+        JsonNode body = MAPPER.readTree(response.getBody());
+        assertThat(body.at("/summary/certainCount").asInt()).isEqualTo(6);
+        List<GroundTruth.Impacted> actual = new ArrayList<>();
+        body.get("impacted").forEach(i -> {
+            assertThat(i.get("class").asText()).isEqualTo("KESIN");
+            actual.add(new GroundTruth.Impacted(i.get("service").asText(), i.get("distance").asInt()));
+        });
+        assertThat(actual).containsExactlyInAnyOrderElementsOf(GroundTruth.impactOf("account"));
+    }
+
+    @Test
+    void serviceDetailHasTraceMetricsAndGraphOwnership() throws Exception {
+        writeTestEnvironment();
+
+        ResponseEntity<String> response = http.getForEntity("/api/v1/services/account", String.class);
+
+        assertThat(response.getStatusCode()).isEqualTo(HttpStatus.OK);
+        JsonNode body = MAPPER.readTree(response.getBody());
+        assertThat(body.get("tier").asInt()).isEqualTo(1);
+        assertThat(body.get("external").asBoolean()).isFalse();
+        assertThat(body.at("/metrics/callCount").asLong()).isPositive();
+        assertThat(body.at("/dependsOn/0/class").asText()).isEqualTo("KESIN");
+    }
+
+    /**
+     * Örneklerin verisi D3 ile aynıdır: RiskScorerTest'in ölçülmüş çağrı hacmi tablosu bu graftan çıkar.
+     * Servise gelen CALLS callCount toplamı, Kafka hariç.
+     */
+    @Test
+    void weekTwoMeasurementGivesD3CallVolumes() {
+        writeWeekTwoMeasurement();
+
+        assertThat(reader.callVolumes()).containsEntry("account", 499L).containsEntry("customer", 747L)
+                .containsEntry("transfer", 249L).containsEntry("fraud", 248L)
+                .containsEntry("channel-api", 0L).containsEntry("ledger", 0L).containsEntry("notification", 0L)
+                .containsEntry("core-banking", 0L);
+    }
+
+    /**
+     * docs/api-examples altındaki E1 örnekleri elle yazılmaz: hafta 2 ölçümüyle (D3 ile aynı veri) kurulan
+     * grafta gerçek uçların cevabıdır (generatedAt hariç). Yeniden üretmek için:
+     * mvn verify -Dit.test=ApiIT -Ddepmap.examples.write=true
+     */
+    @Test
+    void examplesAreRealResponsesForWeekTwoMeasurement() throws Exception {
+        writeWeekTwoMeasurement();
+        boolean write = Boolean.getBoolean("depmap.examples.write");
+
+        for (String[] example : new String[][] {
+                {"impact.json", "/api/v1/impact?service=account"},
+                {"services.json", "/api/v1/services"},
+                {"service-detail.json", "/api/v1/services/account"}}) {
+            ResponseEntity<String> response = http.getForEntity(example[1], String.class);
+            assertThat(response.getStatusCode()).as(example[1]).isEqualTo(HttpStatus.OK);
+            JsonNode actual = MAPPER.readTree(response.getBody());
+            Path file = JsonShape.EXAMPLES.resolve(example[0]);
+            if (write) {
+                Files.writeString(file, PRETTY.writeValueAsString(actual) + "\n");
+            } else {
+                assertThat(withoutGeneratedAt(actual)).as(example[0])
+                        .isEqualTo(withoutGeneratedAt(JsonShape.example(example[0])));
+            }
+        }
+    }
+
+    @Test
+    void emptyGraphIs503() {
+        ResponseEntity<String> response = http.getForEntity("/api/v1/impact?service=account", String.class);
+
+        assertThat(response.getStatusCode()).isEqualTo(HttpStatus.SERVICE_UNAVAILABLE);
+        assertThat(response.getBody()).contains("\"code\":\"GRAPH_NOT_READY\"");
+    }
+
+    private static JsonNode withoutGeneratedAt(JsonNode node) {
+        JsonNode copy = node.deepCopy();
+        if (copy.isObject()) {
+            ((ObjectNode) copy).remove("generatedAt");
+        }
+        return copy;
+    }
+
+    /**
+     * docs/reports/hafta2-kontrol.md, "DEPENDS_ON kenarları ve ground truth", tur 1: kenar başına bir TRACE
+     * gözlemi, callCount tablodaki değer. Raporda errorRate ve p95 ölçülmedi; null verilir. MANUAL kenarlar
+     * config/dependencies.yaml'dan. Güven ve DEPENDS_ON gerçek MergeEngine ve GraphWriter ile hesaplanır.
+     */
+    private void writeWeekTwoMeasurement() {
+        List<RawRelation> records = new ArrayList<>(List.of(
+                trace(RelationType.CALLS, "channel-api", NodeRef.service("customer"), 129),
+                trace(RelationType.CALLS, "channel-api", NodeRef.service("account"), 122),
+                trace(RelationType.CALLS, "channel-api", NodeRef.service("transfer"), 249),
+                trace(RelationType.CALLS, "transfer", NodeRef.service("account"), 248),
+                trace(RelationType.CALLS, "transfer", NodeRef.service("fraud"), 248),
+                trace(RelationType.CALLS, "fraud", NodeRef.service("customer"), 248),
+                trace(RelationType.CALLS, "account", NodeRef.service("customer"), 370),
+                trace(RelationType.CALLS, "customer", NodeRef.service("account"), 129),
+                trace(RelationType.PUBLISHES, "transfer", NodeRef.topic("kafka:transfer.completed"), 248),
+                trace(RelationType.CONSUMES, "ledger", NodeRef.topic("kafka:transfer.completed"), 246),
+                trace(RelationType.PUBLISHES, "ledger", NodeRef.topic("kafka:ledger.posted"), 246),
+                trace(RelationType.CONSUMES, "notification", NodeRef.topic("kafka:ledger.posted"), 247)));
+        write(records);
+    }
+
+    private static RawRelation trace(RelationType type, String from, NodeRef to, long callCount) {
+        return new RawRelation(type, NodeRef.service(from), to, Source.TRACE, NOW,
+                new RelationMetrics(callCount, null, null));
+    }
+
+    private void writeTestEnvironment() {
+        RestClient.Builder builder = RestClient.builder().baseUrl(TempoFixtures.BASE_URL);
+        MockRestServiceServer server = MockRestServiceServer.bindTo(builder).ignoreExpectOrder(true).build();
+        TempoFixtures.serve(server, "load");
+        write(new ArrayList<>(new TraceAdapter(new TempoClient(builder.build()),
+                Duration.ofMinutes(15), 500, Clock.fixed(NOW, ZoneOffset.UTC)).collect()));
+    }
+
+    private void write(List<RawRelation> records) {
+        List<ServiceInfo> catalog = new CatalogAdapter(CONFIG.resolve("services.yaml")).services();
+        ManualAdapter manual = new ManualAdapter(CONFIG.resolve("dependencies.yaml"), catalog,
+                Clock.fixed(NOW, ZoneOffset.UTC));
+        records.addAll(manual.collect());
+        MergeResult result = mergeEngine.merge(records, manual.aliases().asMap(), NOW);
+        writer.write(result, catalog.stream()
+                .map(s -> new ServiceMeta(s.name(), s.team(), s.domain(), s.contact(), s.tier(), s.external()))
+                .toList(), NOW);
+    }
+}

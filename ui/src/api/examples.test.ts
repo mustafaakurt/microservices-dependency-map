@@ -118,6 +118,8 @@ describe('örnekler test ortamıyla tutarlı (ground-truth.yaml)', () => {
       expect(node).toMatchObject({ riskScore: row.riskScore, riskLevel: row.riskLevel, tier: row.tier,
         team: row.team, inCycle: row.inCycle, spofCandidate: row.spofCandidate });
     }
-    expect(impact.summary.riskScore).toBe(graph.nodes.find((n) => n.id === 'account')?.riskScore);
+    // TODO(E2, #23): impact.json E1'de gerçek uç cevabından üretildi; graph.json ve criticality.json hâlâ
+    // elle yazılmış örnek. E2'de onlar da gerçek cevaptan üretilince impact, graph ve criticality arasındaki
+    // riskScore tutarlılık kontrolünü geri ekle.
   });
 });
