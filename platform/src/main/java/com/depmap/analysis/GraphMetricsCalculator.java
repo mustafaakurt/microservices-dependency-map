@@ -42,35 +42,46 @@ public class GraphMetricsCalculator {
         this.impactAnalyzer = new ImpactAnalyzer(certainThreshold);
     }
 
+    /** Servis listesi yalnızca kenarlardan çıkar; kenarı olmayan servis ölçülmez. */
+    public GraphMetrics calculate(Collection<DerivedDependency> dependencies, Map<String, Long> callVolumes) {
+        return calculate(List.of(), dependencies, callVolumes);
+    }
+
     /**
+     * @param services ölçülecek servisler (katalog); kenarı olmayan servis de ölçülür ve N'ye girer
+     *     (Analiz Kuralları bölüm 5). Kenar uçlarından listede olmayanlar da eklenir.
      * @param callVolumes servis başına gelen CALLS kenarlarının callCount toplamı; grafta olmayan
      *     servisler yok sayılır, tabloda olmayan servis için 0
      */
-    public GraphMetrics calculate(Collection<DerivedDependency> dependencies, Map<String, Long> callVolumes) {
+    public GraphMetrics calculate(Collection<String> services, Collection<DerivedDependency> dependencies,
+            Map<String, Long> callVolumes) {
+        Objects.requireNonNull(services, "services");
         Objects.requireNonNull(dependencies, "dependencies");
         Objects.requireNonNull(callVolumes, "callVolumes");
 
-        Set<String> services = new TreeSet<>();
+        Set<String> names = new TreeSet<>(services);
         for (DerivedDependency d : dependencies) {
-            services.add(d.from());
-            services.add(d.to());
+            names.add(d.from());
+            names.add(d.to());
         }
-        Graph<String, DefaultEdge> all = graphOf(services, dependencies, false);
-        Graph<String, DefaultEdge> certain = graphOf(services, dependencies, true);
+        Graph<String, DefaultEdge> all = graphOf(names, dependencies, false);
+        Graph<String, DefaultEdge> certain = graphOf(names, dependencies, true);
 
         List<List<String>> cycles = cycles(all);
         Set<String> cycleMembers = new HashSet<>();
         cycles.forEach(cycleMembers::addAll);
 
         Map<String, Double> betweenness = new BetweennessCentrality<>(certain, false).getScores();
-        int others = services.size() - 1;
+        int others = names.size() - 1;
 
-        List<ServiceMetrics> metrics = new ArrayList<>(services.size());
-        for (String service : services) {
-            ImpactResult impact = impactAnalyzer.analyze(dependencies, service, depth);
-            int certainImpact = (int) impact.impacted().stream()
+        List<ServiceMetrics> metrics = new ArrayList<>(names.size());
+        for (String service : names) {
+            // Kenarı olmayan servisi kimse etkilenmez; analizci grafta olmayan servisi reddeder.
+            List<ImpactedService> impacted = all.degreeOf(service) == 0 ? List.of()
+                    : impactAnalyzer.analyze(dependencies, service, depth).impacted();
+            int certainImpact = (int) impacted.stream()
                     .filter(i -> i.impactClass() == EdgeClass.KESIN).count();
-            int potentialImpact = impact.impacted().size() - certainImpact;
+            int potentialImpact = impacted.size() - certainImpact;
             boolean spof = others > 0 && (double) certainImpact / others >= spofImpactRatio;
             metrics.add(new ServiceMetrics(service,
                     certain.inDegreeOf(service),

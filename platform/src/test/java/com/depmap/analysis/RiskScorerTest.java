@@ -4,6 +4,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.within;
 
 import java.nio.file.Path;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.stream.Collectors;
@@ -110,6 +111,25 @@ class RiskScorerTest {
         assertThat(raw(solo, "E")).isZero();
         assertThat(raw(solo, "F")).isZero();
         assertThat(solo.riskScore()).isCloseTo(25.0, EPS);
+    }
+
+    @Test
+    void serviceWithoutEdgesScoresOnlyFromTier() {
+        // Analiz Kuralları bölüm 5: kenarsız serviste E, F, B ve V sıfır; skor yalnızca T'den (tier 3 = 0,3 × 25).
+        GraphMetrics metrics = new GraphMetricsCalculator(GroundTruthGraph.CERTAIN_THRESHOLD, SPOF_IMPACT_RATIO,
+                DEFAULT_DEPTH).calculate(List.of("isolated"), GroundTruthGraph.full(), MEASURED_CALL_VOLUMES);
+        Map<String, Integer> tiers = new HashMap<>(groundTruthTiers());
+        tiers.put("isolated", 3);
+
+        RiskAssessment isolated = find(scorer.score(metrics, tiers), "isolated");
+
+        assertThat(points(isolated, "E")).isZero();
+        assertThat(points(isolated, "F")).isZero();
+        assertThat(points(isolated, "B")).isZero();
+        assertThat(points(isolated, "V")).isZero();
+        assertThat(isolated.riskScore()).isCloseTo(7.5, EPS);
+        assertThat(isolated.riskLevel()).isEqualTo(RiskLevel.DUSUK);
+        assertThat(isolated.warnings()).isEmpty();
     }
 
     // --- Tier eksik ---
