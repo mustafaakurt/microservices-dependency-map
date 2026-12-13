@@ -113,9 +113,10 @@
       "type": "CALLS",
       "via": null,
       "sources": [
-        "TRACE"
+        "TRACE",
+        "STATIC"
       ],
-      "confidence": 8,
+      "confidence": 9,
       "class": "KESIN",
       "callCount": 370,
       "errorRate": null,
@@ -129,9 +130,10 @@
       "type": "CALLS",
       "via": null,
       "sources": [
-        "TRACE"
+        "TRACE",
+        "STATIC"
       ],
-      "confidence": 8,
+      "confidence": 9,
       "class": "KESIN",
       "callCount": 122,
       "errorRate": null,
@@ -145,9 +147,10 @@
       "type": "CALLS",
       "via": null,
       "sources": [
-        "TRACE"
+        "TRACE",
+        "STATIC"
       ],
-      "confidence": 8,
+      "confidence": 9,
       "class": "KESIN",
       "callCount": 129,
       "errorRate": null,
@@ -161,9 +164,10 @@
       "type": "CALLS",
       "via": null,
       "sources": [
-        "TRACE"
+        "TRACE",
+        "STATIC"
       ],
-      "confidence": 8,
+      "confidence": 9,
       "class": "KESIN",
       "callCount": 249,
       "errorRate": null,
@@ -177,9 +181,10 @@
       "type": "CALLS",
       "via": null,
       "sources": [
-        "TRACE"
+        "TRACE",
+        "STATIC"
       ],
-      "confidence": 8,
+      "confidence": 9,
       "class": "KESIN",
       "callCount": 129,
       "errorRate": null,
@@ -193,9 +198,10 @@
       "type": "CALLS",
       "via": null,
       "sources": [
-        "TRACE"
+        "TRACE",
+        "STATIC"
       ],
-      "confidence": 8,
+      "confidence": 9,
       "class": "KESIN",
       "callCount": 248,
       "errorRate": null,
@@ -227,9 +233,10 @@
         "kafka:transfer.completed"
       ],
       "sources": [
-        "TRACE"
+        "TRACE",
+        "STATIC"
       ],
-      "confidence": 8,
+      "confidence": 9,
       "class": "KESIN",
       "callCount": null,
       "errorRate": null,
@@ -245,9 +252,10 @@
         "kafka:ledger.posted"
       ],
       "sources": [
-        "TRACE"
+        "TRACE",
+        "STATIC"
       ],
-      "confidence": 8,
+      "confidence": 9,
       "class": "KESIN",
       "callCount": null,
       "errorRate": null,
@@ -261,9 +269,10 @@
       "type": "CALLS",
       "via": null,
       "sources": [
-        "TRACE"
+        "TRACE",
+        "STATIC"
       ],
-      "confidence": 8,
+      "confidence": 9,
       "class": "KESIN",
       "callCount": 248,
       "errorRate": null,
@@ -277,9 +286,10 @@
       "type": "CALLS",
       "via": null,
       "sources": [
-        "TRACE"
+        "TRACE",
+        "STATIC"
       ],
-      "confidence": 8,
+      "confidence": 9,
       "class": "KESIN",
       "callCount": 248,
       "errorRate": null,
@@ -303,5 +313,5 @@
       "lastSeen": null
     }
   ],
-  "generatedAt": "2026-12-13T13:45:10Z"
+  "generatedAt": "2026-12-13T15:24:18Z"
 }

@@ -13,9 +13,10 @@
         "type": "CALLS",
         "via": null,
         "sources": [
-          "TRACE"
+          "TRACE",
+          "STATIC"
         ],
-        "confidence": 8,
+        "confidence": 9,
         "class": "KESIN",
         "callCount": 370,
         "errorRate": null,
@@ -29,9 +30,10 @@
         "type": "CALLS",
         "via": null,
         "sources": [
-          "TRACE"
+          "TRACE",
+          "STATIC"
         ],
-        "confidence": 8,
+        "confidence": 9,
         "class": "KESIN",
         "callCount": 129,
         "errorRate": null,
@@ -57,9 +59,10 @@
           "kafka:transfer.completed"
         ],
         "sources": [
-          "TRACE"
+          "TRACE",
+          "STATIC"
         ],
-        "confidence": 8,
+        "confidence": 9,
         "class": "KESIN",
         "callCount": null,
         "errorRate": null,
@@ -75,9 +78,10 @@
           "kafka:ledger.posted"
         ],
         "sources": [
-          "TRACE"
+          "TRACE",
+          "STATIC"
         ],
-        "confidence": 8,
+        "confidence": 9,
         "class": "KESIN",
         "callCount": null,
         "errorRate": null,
