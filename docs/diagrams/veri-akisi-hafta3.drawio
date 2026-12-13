@@ -1,0 +1,81 @@
+<mxfile host="app.diagrams.net">
+  <diagram id="veri-akisi-h3" name="Veri akışı (Hafta 3)">
+    <mxGraphModel dx="1500" dy="600" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="1500" pageHeight="520" math="0" shadow="0">
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" parent="0" />
+        <mxCell id="title" value="&lt;b&gt;Veri akışı: kaynaktan arayüze (Hafta 3 sonu)&lt;/b&gt;" style="text;html=1;align=left;verticalAlign=middle;fontSize=18;" vertex="1" parent="1">
+          <mxGeometry x="20" y="10" width="620" height="36" as="geometry" />
+        </mxCell>
+        <mxCell id="ingest" value="&lt;b&gt;IngestService (C7)&lt;/b&gt; · toplama turu (zamanlayıcı veya POST /ingest/refresh)" style="rounded=1;whiteSpace=wrap;html=1;verticalAlign=top;align=left;spacingLeft=10;spacingTop=4;fillColor=#F5F5F5;strokeColor=#999999;fontSize=13;arcSize=3;container=1;collapsible=0;" vertex="1" parent="1">
+          <mxGeometry x="20" y="60" width="620" height="380" as="geometry" />
+        </mxCell>
+        <mxCell id="trace" value="&lt;b&gt;TraceAdapter (C3)&lt;/b&gt;&lt;br&gt;&lt;font color=&quot;#666666&quot;&gt;Tempo arama ve trace API&lt;/font&gt;" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#666666;fontSize=12;" vertex="1" parent="ingest">
+          <mxGeometry x="20" y="45" width="210" height="60" as="geometry" />
+        </mxCell>
+        <mxCell id="manual" value="&lt;b&gt;ManualAdapter (C2)&lt;/b&gt;&lt;br&gt;&lt;font color=&quot;#666666&quot;&gt;dependencies.yaml&lt;/font&gt;" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#666666;fontSize=12;" vertex="1" parent="ingest">
+          <mxGeometry x="20" y="125" width="210" height="60" as="geometry" />
+        </mxCell>
+        <mxCell id="catalog" value="&lt;b&gt;CatalogAdapter (C2)&lt;/b&gt;&lt;br&gt;&lt;font color=&quot;#666666&quot;&gt;services.yaml (tier, ekip)&lt;/font&gt;" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#666666;fontSize=12;" vertex="1" parent="ingest">
+          <mxGeometry x="20" y="205" width="210" height="60" as="geometry" />
+        </mxCell>
+        <mxCell id="static" value="&lt;b&gt;StaticAdapter (C6)&lt;/b&gt;&lt;br&gt;&lt;font color=&quot;#666666&quot;&gt;Java kaynağı + application.yml&lt;/font&gt;" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#666666;fontSize=12;" vertex="1" parent="ingest">
+          <mxGeometry x="20" y="285" width="210" height="60" as="geometry" />
+        </mxCell>
+        <mxCell id="merge" value="&lt;b&gt;Birleştirme (C4)&lt;/b&gt;&lt;br&gt;&lt;font color=&quot;#666666&quot;&gt;kimlik eşleme, tekilleştirme, güven skoru&lt;/font&gt;" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#666666;fontSize=12;" vertex="1" parent="ingest">
+          <mxGeometry x="280" y="165" width="150" height="80" as="geometry" />
+        </mxCell>
+        <mxCell id="writer" value="&lt;b&gt;GraphWriter (C5)&lt;/b&gt;&lt;br&gt;&lt;font color=&quot;#666666&quot;&gt;MERGE, DEPENDS_ON türetme&lt;/font&gt;" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#666666;fontSize=12;" vertex="1" parent="ingest">
+          <mxGeometry x="460" y="165" width="140" height="80" as="geometry" />
+        </mxCell>
+        <mxCell id="neo4j" value="&lt;b&gt;Neo4j&lt;/b&gt;&lt;br&gt;&lt;font color=&quot;#666666&quot;&gt;servis grafı&lt;/font&gt;" style="shape=cylinder3;whiteSpace=wrap;html=1;boundedLbl=1;backgroundOutline=1;size=15;fillColor=#FFFFFF;strokeColor=#666666;fontSize=12;" vertex="1" parent="1">
+          <mxGeometry x="690" y="200" width="110" height="100" as="geometry" />
+        </mxCell>
+        <mxCell id="analysis" value="&lt;b&gt;Analiz (D1–D3)&lt;/b&gt;&lt;br&gt;&lt;font color=&quot;#666666&quot;&gt;etki, ölçümler, risk skoru&lt;br&gt;bellekte, JGraphT&lt;/font&gt;" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#666666;fontSize=12;" vertex="1" parent="1">
+          <mxGeometry x="850" y="210" width="170" height="80" as="geometry" />
+        </mxCell>
+        <mxCell id="api" value="&lt;b&gt;REST API (E1–E4)&lt;/b&gt;&lt;br&gt;&lt;font color=&quot;#666666&quot;&gt;/api/v1, Swagger UI&lt;/font&gt;" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#666666;fontSize=12;" vertex="1" parent="1">
+          <mxGeometry x="1070" y="210" width="170" height="80" as="geometry" />
+        </mxCell>
+        <mxCell id="ui" value="&lt;b&gt;Harita (F2, F6)&lt;/b&gt;&lt;br&gt;&lt;font color=&quot;#666666&quot;&gt;React, Cytoscape.js&lt;br&gt;gerçek API, Yenile&lt;/font&gt;" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#666666;fontSize=12;" vertex="1" parent="1">
+          <mxGeometry x="1290" y="210" width="170" height="80" as="geometry" />
+        </mxCell>
+        <mxCell id="legend" value="Tüm bileşenler ve akışlar Hafta 3 sonunda çalışıyor (düz çizgi). Hafta 2'de kesikli olan StaticAdapter ve REST API artık tamam." style="text;html=1;align=left;verticalAlign=middle;fontSize=11;fontColor=#666666;whiteSpace=wrap;" vertex="1" parent="1">
+          <mxGeometry x="690" y="400" width="620" height="36" as="geometry" />
+        </mxCell>
+        <mxCell id="e1" value="ham kayıt" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;endArrow=classic;strokeColor=#666666;fontSize=10;fontColor=#666666;" edge="1" parent="ingest" source="trace" target="merge">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e2" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;endArrow=classic;strokeColor=#666666;" edge="1" parent="ingest" source="manual" target="merge">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e3" value="katalog meta verisi" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;endArrow=classic;strokeColor=#666666;fontSize=10;fontColor=#666666;" edge="1" parent="ingest" source="catalog" target="writer">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="250" y="275" />
+              <mxPoint x="530" y="275" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="e4" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;endArrow=classic;strokeColor=#666666;" edge="1" parent="ingest" source="static" target="merge">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e5" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;endArrow=classic;strokeColor=#666666;" edge="1" parent="ingest" source="merge" target="writer">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e6" value="tek transaction" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;endArrow=classic;strokeColor=#666666;fontSize=10;fontColor=#666666;" edge="1" parent="1" source="writer" target="neo4j">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e7" value="GraphReader" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;endArrow=classic;strokeColor=#666666;fontSize=10;fontColor=#666666;" edge="1" parent="1" source="neo4j" target="analysis">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e8" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;endArrow=classic;strokeColor=#666666;" edge="1" parent="1" source="analysis" target="api">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e9" value="JSON" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;endArrow=classic;strokeColor=#666666;fontSize=10;fontColor=#666666;" edge="1" parent="1" source="api" target="ui">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+</mxfile>

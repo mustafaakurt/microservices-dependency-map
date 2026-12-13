@@ -1,0 +1,61 @@
+<mxfile host="app.diagrams.net">
+  <diagram id="risk-account" name="Risk skoru: account">
+    <mxGraphModel dx="1100" dy="700" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="1100" pageHeight="640" math="0" shadow="0">
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" parent="0" />
+        <mxCell id="title" value="&lt;b&gt;account neden YÜKSEK risk: 71,3&lt;/b&gt;" style="text;html=1;align=center;verticalAlign=middle;fontSize=20;" vertex="1" parent="1">
+          <mxGeometry x="240" y="20" width="620" height="40" as="geometry" />
+        </mxCell>
+        <mxCell id="formula" value="R = 35·E + 25·T + 15·F + 15·B + 10·V" style="text;html=1;align=center;verticalAlign=middle;fontSize=14;fontColor=#555555;" vertex="1" parent="1">
+          <mxGeometry x="340" y="58" width="420" height="26" as="geometry" />
+        </mxCell>
+        <mxCell id="fE" value="&lt;b&gt;E · Etki alanı&lt;/b&gt;&lt;br&gt;Ham: 0,857&lt;br&gt;&lt;font color=&quot;#666666&quot;&gt;(6 kesin etki / 7)&lt;/font&gt;&lt;br&gt;Ağırlık: 35&lt;br&gt;&lt;b&gt;Puan: 30,0&lt;/b&gt;" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#999999;fontSize=13;arcSize=8;" vertex="1" parent="1">
+          <mxGeometry x="40" y="110" width="180" height="120" as="geometry" />
+        </mxCell>
+        <mxCell id="fT" value="&lt;b&gt;T · Tier&lt;/b&gt;&lt;br&gt;Ham: 1,0&lt;br&gt;&lt;font color=&quot;#666666&quot;&gt;(Tier 1)&lt;/font&gt;&lt;br&gt;Ağırlık: 25&lt;br&gt;&lt;b&gt;Puan: 25,0&lt;/b&gt;" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#999999;fontSize=13;arcSize=8;" vertex="1" parent="1">
+          <mxGeometry x="240" y="110" width="180" height="120" as="geometry" />
+        </mxCell>
+        <mxCell id="fF" value="&lt;b&gt;F · Fan-in&lt;/b&gt;&lt;br&gt;Ham: 0,429&lt;br&gt;&lt;font color=&quot;#666666&quot;&gt;(3 doğrudan kesin bağımlı / 7)&lt;/font&gt;&lt;br&gt;Ağırlık: 15&lt;br&gt;&lt;b&gt;Puan: 6,4&lt;/b&gt;" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#999999;fontSize=13;arcSize=8;" vertex="1" parent="1">
+          <mxGeometry x="440" y="110" width="180" height="120" as="geometry" />
+        </mxCell>
+        <mxCell id="fB" value="&lt;b&gt;B · Betweenness&lt;/b&gt;&lt;br&gt;Ham: 0,214&lt;br&gt;&lt;font color=&quot;#666666&quot;&gt;(en yüksek değere oranla)&lt;/font&gt;&lt;br&gt;Ağırlık: 15&lt;br&gt;&lt;b&gt;Puan: 3,2&lt;/b&gt;" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#999999;fontSize=13;arcSize=8;" vertex="1" parent="1">
+          <mxGeometry x="640" y="110" width="180" height="120" as="geometry" />
+        </mxCell>
+        <mxCell id="fV" value="&lt;b&gt;V · Çağrı hacmi&lt;/b&gt;&lt;br&gt;Ham: 0,668&lt;br&gt;&lt;font color=&quot;#666666&quot;&gt;(499 / 747 gelen çağrı)&lt;/font&gt;&lt;br&gt;Ağırlık: 10&lt;br&gt;&lt;b&gt;Puan: 6,7&lt;/b&gt;" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#999999;fontSize=13;arcSize=8;" vertex="1" parent="1">
+          <mxGeometry x="840" y="110" width="180" height="120" as="geometry" />
+        </mxCell>
+        <mxCell id="sum" value="&lt;b&gt;Σ&lt;/b&gt;" style="ellipse;whiteSpace=wrap;html=1;aspect=fixed;fillColor=#FFFFFF;strokeColor=#999999;fontSize=22;" vertex="1" parent="1">
+          <mxGeometry x="500" y="290" width="60" height="60" as="geometry" />
+        </mxCell>
+        <mxCell id="result" value="&lt;b style=&quot;font-size:22px&quot;&gt;71,3 · YÜKSEK&lt;/b&gt;&lt;br&gt;30,0 + 25,0 + 6,4 + 3,2 + 6,7&lt;br&gt;&lt;font color=&quot;#666666&quot;&gt;YÜKSEK eşiği: 70&lt;/font&gt;" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FFF4E5;strokeColor=#D9822B;strokeWidth=2;fontSize=13;arcSize=8;" vertex="1" parent="1">
+          <mxGeometry x="400" y="400" width="260" height="100" as="geometry" />
+        </mxCell>
+        <mxCell id="note" value="Çağrı hacmi olmasa (V=0) skor 64,6 olurdu: ORTA" style="text;html=1;align=center;verticalAlign=middle;fontSize=13;fontColor=#555555;" vertex="1" parent="1">
+          <mxGeometry x="330" y="515" width="400" height="26" as="geometry" />
+        </mxCell>
+        <mxCell id="source" value="Kaynak: docs/api-examples/impact.json, docs/notes/D3.md (çağrı hacmi Hafta 2 ölçümü)" style="text;html=1;align=center;verticalAlign=middle;fontSize=11;fontColor=#888888;" vertex="1" parent="1">
+          <mxGeometry x="280" y="545" width="500" height="22" as="geometry" />
+        </mxCell>
+        <mxCell id="eE" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;endArrow=classic;strokeColor=#999999;" edge="1" parent="1" source="fE" target="sum">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="eT" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;endArrow=classic;strokeColor=#999999;" edge="1" parent="1" source="fT" target="sum">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="eF" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;endArrow=classic;strokeColor=#999999;" edge="1" parent="1" source="fF" target="sum">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="eB" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;endArrow=classic;strokeColor=#999999;" edge="1" parent="1" source="fB" target="sum">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="eV" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;endArrow=classic;strokeColor=#999999;" edge="1" parent="1" source="fV" target="sum">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="eR" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;endArrow=classic;strokeColor=#999999;" edge="1" parent="1" source="sum" target="result">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+</mxfile>
