@@ -124,6 +124,13 @@ public class IngestService implements AutoCloseable {
         }
     }
 
+    static String emptySourceWarning(Source source) {
+        if (source == Source.TRACE) {
+            return "TRACE: pencerede servis çağrısı bulunamadı; yük üreteci çalışıyor mu?";
+        }
+        return source + ": pencerede kayıt bulunamadı";
+    }
+
     private void runRound() {
         Instant startedAt = clock.instant();
         long startNanos = System.nanoTime();
@@ -133,8 +140,13 @@ public class IngestService implements AutoCloseable {
 
         for (SourceAdapter adapter : adapters) {
             try {
-                records.addAll(adapter.collect());
+                List<RawRelation> collected = adapter.collect();
+                records.addAll(collected);
                 sources.put(adapter.source(), SourceState.OK);
+                if (collected.isEmpty()) {
+                    // Kaynak erişilebilir ama boş: FAILED değildir, yine de sessiz kalırsa harita eksik görünür.
+                    warnings.add(emptySourceWarning(adapter.source()));
+                }
             } catch (RuntimeException e) {
                 sources.put(adapter.source(), SourceState.FAILED);
                 warnings.add(adapter.source() + " kaynağı okunamadı: " + e.getMessage());
