@@ -29,7 +29,7 @@ Değer ve efor, dönem projesi motoru tamamlandı varsayımıyla kıyaslı tahmi
 | 17 | OTel Demo ikinci trace kaynağı | Aletin Spring dışı dillerde çalıştığını gösterir | Düşük | Düşük | MVP bonusu |
 | 18 | Kaynaktan kalkan ilişkiyi pasifleştirme | Silme olmadığı için dependencies.yaml'dan veya koddan kalkan MANUAL/STATIC ilişki depoda kalıyor; son görülme turuna göre pasif işaretlenip haritada soluk gösterilir | Orta | Düşük | Sonraki |
 | 19 | CI'da servis başına statik tarama | Kurumda her servis ayrı repoda; tarayıcı çekirdeği her servisin Bamboo hattında çalışır ve sonucunu (JSON) platforma gönderir; platform tarafında bunu alan yeni bir adapter yeter | Yüksek | Orta | Kurum Fazı |
-| 20 | RestTemplate, WebClient ve RestClient dedektörleri | Kurumda servisler arası çağrılar yalnızca Feign ile yapılmıyor; tarayıcının dedektör arayüzüne yeni dedektörler eklenir. Hangilerinin gerektiği kurum kod tabanına bakılarak seçilir; dinamik adreslerde bulgular kısmi olabilir | Yüksek | Orta | Kurum Fazı |
+| 20 | RestTemplate, WebClient, RestClient ve yml adres dedektörleri | Kurumda servisler arası çağrılar yalnızca Feign ile yapılmıyor; tarayıcının dedektör arayüzüne yeni dedektörler eklenir. Hangilerinin gerektiği kurum kod tabanına bakılarak seçilir; dinamik adreslerde bulgular kısmi olabilir. Yml adres dedektörü, dış adreslerden hayalet servis üretmemek için yalnızca katalogda veya alias tablosunda bilinen adlara eşleşen kayıt üretmeli | Yüksek | Orta | Kurum Fazı |
 
 ## 2. Üretim Hazırlığı (Kurum Fazı Zorunluları)
 
