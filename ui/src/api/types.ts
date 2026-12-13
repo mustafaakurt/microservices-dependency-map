@@ -161,25 +161,68 @@ export interface CriticalityRow {
   inCycle: boolean;
   team: string;
   tier: number;
+  /** Dış sistem etiketi için (Analiz Kuralları bölüm 1). */
+  external: boolean;
 }
 
+/** Skor azalan, eşitlikte servis adına göre sıralı; katalogdaki tüm servisler. */
 export type CriticalityResponse = CriticalityRow[];
 
 // GET /cycles
 
 export interface Cycle {
   id: number;
+  /** Alfabetik. */
   services: string[];
+  /** Üyeler arasındaki DEPENDS_ON kenarları; biçim /graph kenarıyla aynı. */
+  edges: GraphEdge[];
+}
+
+export type CyclesResponse = Cycle[];
+
+// GET /teams
+
+/** Gruplama /impact cevabındaki teams[] ile aynı kuraldır (ekip ve iletişim birlikte). */
+export interface Team {
+  team: string;
+  contact: string;
+  domains: string[];
+  services: string[];
+}
+
+export type TeamsResponse = Team[];
+
+// GET /config
+
+export interface AnalysisConfig {
+  analysis: { defaultDepth: number; maxDepth: number; certainThreshold: number; spofImpactRatio: number };
+  confidence: {
+    traceScore: number;
+    manualScore: number;
+    staticScore: number;
+    staleTraceScore: number;
+    frequencyThreshold: number;
+    staleDays: number;
+  };
+  risk: {
+    weights: { impact: number; tier: number; fanIn: number; betweenness: number; callVolume: number };
+    levels: { high: number; medium: number };
+    tierFactors: { tier1: number; tier2: number; tier3: number };
+  };
+  catalog: { defaultTier: number };
 }
 
 // GET /ingest/status
 
+// İlk turdan önce lastRunAt, lastRunDurationMs ve counts null, sources boştur
+// (docs/api-examples/ingest-status-initial.json). Kurulu olmayan kaynak sources'ta görünmez.
 export interface IngestStatus {
   state: IngestState;
-  lastRunAt: string;
-  lastRunDurationMs: number;
+  lastRunAt: string | null;
+  lastRunDurationMs: number | null;
   windowMinutes: number;
-  sources: Record<DataSource, SourceState>;
-  counts: { services: number; edges: number };
+  sources: Partial<Record<DataSource, SourceState>>;
+  counts: { services: number; edges: number; dependsOn: number } | null;
   warnings: string[];
+  graphReady: boolean;
 }

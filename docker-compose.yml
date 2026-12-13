@@ -47,6 +47,10 @@ services:
   #     NEO4J_URI: bolt://neo4j:7687
   #     NEO4J_USERNAME: neo4j
   #     NEO4J_PASSWORD: ${NEO4J_PASSWORD:?NEO4J_PASSWORD gerekli}
+  #     # Konteynerde testbed salt okunur bağlanır (volumes: ./testbed:/testbed:ro).
+  #     STATIC_SCAN_ROOTS: /testbed/channel-api,/testbed/customer,/testbed/account,/testbed/transfer,/testbed/fraud,/testbed/ledger,/testbed/notification
+  #     # Arayüzün sunulduğu adres(ler); virgülle ayrılır.
+  #     CORS_ALLOWED_ORIGINS: ${CORS_ALLOWED_ORIGINS:-http://localhost:5173}
   #   ports:
   #     - "127.0.0.1:${PLATFORM_HOST_PORT:-8080}:8080"
   #   depends_on:

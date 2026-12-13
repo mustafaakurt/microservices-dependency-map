@@ -83,6 +83,17 @@ Java kök paketi: `com.depmap` (alt paketler: `adapter`, `merge`, `graph`, `anal
 - **Erişilebilirlik temeli:** klavye ile seçilebilir tablo satırları, anlamlı `aria-label`, yeterli kontrast.
 - **Demo odaklı:** arayüz tek ekran ve üç alandır (harita, yan panel, kritiklik tablosu). Yeni ekran veya sayfa eklenmez; gelişmiş özellik yerine bu üç alanın cilası öncelikli.
 
+## Genellik kuralı
+
+Platform yalnızca test ortamı için değil, kurumdaki gerçek servisler için yazılır.
+
+- Üretim kodu (platform/src/main, ui/src) test ortamına özgü servis adı, topic adı, tutar eşiği veya ölçülen sayı içermez. Bunlar yalnızca testlerde, mock verisinde, docs/api-examples ve config/ örneklerinde bulunur. Yorumlardaki açıklayıcı örnekler serbesttir.
+- application.yml'deki varsayılanlar genel olmalıdır. Yalnızca test ortamında anlamlı bir değer (ör. testbed yolu) varsayılan yapılmaz; compose dosyası ve .env.example üzerinden verilir.
+- Bir veri kaynağının ayarı boşsa o kaynak devre dışı kalır ve uyarı verilir; açılış durmaz. Geçersiz değer (aralık dışı, çelişkili ayar) ise açılışı durdurur.
+- Arayüzün varsayılan modu gerçek API'dir; mock yalnızca geliştirmede açıkça seçilir.
+- Ağırlıklar ve eşikler test ortamı sonucuna uydurulmaz; değişiklik önce Analiz Kuralları dokümanında kararla yapılır.
+- Bir issue bu kurala dokunuyorsa plan bunu belirtir.
+
 ## Git ve branch stratejisi
 
 Ayrıntı, komutlar ve release akışı: `docs/git-stratejisi.md`. **Bağlayıcı kurallar:**

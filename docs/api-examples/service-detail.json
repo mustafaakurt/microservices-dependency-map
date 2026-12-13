@@ -1,0 +1,84 @@
+{
+  "name": "account",
+  "team": "Hesap Ekibi",
+  "domain": "Hesaplar",
+  "contact": "#hesap-ekibi",
+  "tier": 1,
+  "external": false,
+  "riskScore": 71.3,
+  "riskLevel": "YUKSEK",
+  "dependsOn": [
+    {
+      "service": "customer",
+      "type": "CALLS",
+      "confidence": 9,
+      "class": "KESIN",
+      "sources": [
+        "TRACE",
+        "STATIC"
+      ],
+      "via": [ ]
+    }
+  ],
+  "dependents": [
+    {
+      "service": "channel-api",
+      "type": "CALLS",
+      "confidence": 9,
+      "class": "KESIN",
+      "sources": [
+        "TRACE",
+        "STATIC"
+      ],
+      "via": [ ]
+    },
+    {
+      "service": "customer",
+      "type": "CALLS",
+      "confidence": 9,
+      "class": "KESIN",
+      "sources": [
+        "TRACE",
+        "STATIC"
+      ],
+      "via": [ ]
+    },
+    {
+      "service": "transfer",
+      "type": "CALLS",
+      "confidence": 9,
+      "class": "KESIN",
+      "sources": [
+        "TRACE",
+        "STATIC"
+      ],
+      "via": [ ]
+    }
+  ],
+  "endpoints": [
+    {
+      "method": "GET",
+      "path": "/accounts/summary",
+      "callers": [
+        "customer"
+      ]
+    },
+    {
+      "method": "GET",
+      "path": "/accounts/{id}/balance",
+      "callers": [
+        "channel-api",
+        "transfer"
+      ]
+    }
+  ],
+  "topics": {
+    "publishes": [ ],
+    "consumes": [ ]
+  },
+  "metrics": {
+    "callCount": 499,
+    "errorRate": null,
+    "p95Ms": null
+  }
+}

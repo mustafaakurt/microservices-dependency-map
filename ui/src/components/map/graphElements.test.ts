@@ -64,7 +64,10 @@ describe('toElements (GET /graph -> Cytoscape)', () => {
 
   it('güven ve kesinlik kenar verisine taşınır', () => {
     expect(edgeOf(graph, 'transfer->notification').data).toMatchObject({ confidence: 3, dependencyClass: 'POTANSIYEL' });
-    expect(edgeOf(graph, 'transfer->account').data).toMatchObject({ confidence: 9, dependencyClass: 'KESIN' });
+    // Güven ölçümden gelir (graph.json gerçek uç cevabı); burada yalnızca taşınması sınanır.
+    const source = graph.edges.find((e) => e.id === 'transfer->account');
+    expect(source?.class).toBe('KESIN');
+    expect(edgeOf(graph, 'transfer->account').data).toMatchObject({ confidence: source?.confidence, dependencyClass: 'KESIN' });
   });
 
   it('via listesi doğru taşınır; etiket önek olmadan topic adıdır', () => {

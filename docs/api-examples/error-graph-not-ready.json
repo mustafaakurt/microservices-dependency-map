@@ -1,0 +1,6 @@
+{
+  "status": 503,
+  "code": "GRAPH_NOT_READY",
+  "message": "Grafta henüz servis yok",
+  "hint": "İlk veri toplama turunun Neo4j'ye yazılmasını bekleyin; toplama loglarını kontrol edin"
+}

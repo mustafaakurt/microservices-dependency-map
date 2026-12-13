@@ -15,6 +15,10 @@ spring:
 server:
   port: ${SERVER_PORT:8080}
 
+# OpenAPI çıktısı (/v3/api-docs) ve Swagger arayüzü (/swagger-ui.html) yalnızca API sözleşmesindeki yolları gösterir.
+springdoc:
+  paths-to-match: /api/v1/**
+
 management:
   endpoints:
     web:
@@ -43,17 +47,27 @@ depmap:
     # Tempo'ya giden her istek (arama ve tek trace okuma) için bağlantı ve okuma zaman aşımı.
     timeout: ${TEMPO_TIMEOUT:10s}
   static-scan:
-    repo-root: ${STATIC_REPO_ROOT:testbed}
+    # Virgülle ayrılmış servis kökleri; her yol tek bir servis ya da servis klasörlerini içeren bir üst
+    # klasördür. Varsayılanı yok: boşsa STATIC kaynağı devre dışı kalır ve uyarı verilir.
+    roots: ${STATIC_SCAN_ROOTS:}
   catalog:
     # Göreli yollar repo kökünden çalıştırmaya göredir; konteynerde mutlak yol verilir.
     services-file: ${SERVICES_YAML_PATH:config/services.yaml}
     dependencies-file: ${DEPENDENCIES_YAML_PATH:config/dependencies.yaml}
     # services.yaml'da olmayan servise verilecek tier (Analiz Kuralları bölüm 7).
     default-tier: ${CATALOG_DEFAULT_TIER:2}
+  api:
+    # Arayüzün API'ye tarayıcıdan erişebileceği kaynaklar (virgülle ayrılmış). Varsayılan yerel Vite sunucusudur;
+    # boş verilirse CORS kapalıdır (yalnızca aynı kaynaktan erişim).
+    cors-allowed-origins: ${CORS_ALLOWED_ORIGINS:http://localhost:5173}
   analysis:
     default-depth: ${ANALYSIS_DEFAULT_DEPTH:5}
+    # İstek başına derinlik 1 ile bu değer arasında olmalı (Analiz Kuralları bölüm 7).
+    max-depth: ${ANALYSIS_MAX_DEPTH:10}
     # Güveni bu değere ulaşan kenar KESIN, altı POTANSIYEL (Analiz Kuralları bölüm 2).
     certain-threshold: ${ANALYSIS_CERTAIN_THRESHOLD:7}
+    # Kesin etkisi diğer servislerin bu oranına ulaşan servis SPOF adayıdır (Analiz Kuralları bölüm 6 ve 7).
+    spof-impact-ratio: ${SPOF_IMPACT_RATIO:0.70}
   # Kenar güven skoru (Analiz Kuralları bölüm 2 ve 7): en yüksek kaynak puanı + diğer her kaynak
   # için +1 + sıklık bonusu, üst sınır 10.
   confidence:
@@ -65,6 +79,23 @@ depmap:
     # Pencerede callCount bu değere ulaşırsa +1 (bayat TRACE'e verilmez).
     frequency-threshold: ${CONFIDENCE_FREQUENCY_THRESHOLD:100}
     stale-days: ${CONFIDENCE_STALE_DAYS:7}
+  # Risk skoru (Analiz Kuralları bölüm 5 ve 7): R = E + T + F + B + V puanları, ağırlıkların toplamı 100.
+  # Eksik tier için catalog.default-tier kullanılır.
+  risk:
+    weights:
+      impact: ${RISK_WEIGHT_IMPACT:35}
+      tier: ${RISK_WEIGHT_TIER:25}
+      fan-in: ${RISK_WEIGHT_FAN_IN:15}
+      betweenness: ${RISK_WEIGHT_BETWEENNESS:15}
+      call-volume: ${RISK_WEIGHT_CALL_VOLUME:10}
+    # Seviye yuvarlanmamış skordan belirlenir: >= high YUKSEK, >= medium ORTA, altı DUSUK.
+    levels:
+      high: ${RISK_LEVEL_HIGH:70}
+      medium: ${RISK_LEVEL_MEDIUM:40}
+    tier-factors:
+      tier1: ${RISK_TIER1_FACTOR:1.0}
+      tier2: ${RISK_TIER2_FACTOR:0.6}
+      tier3: ${RISK_TIER3_FACTOR:0.3}
   ingest:
     # Bir tur bittikten sonra bir sonrakine kadar beklenen süre.
     interval: ${INGEST_INTERVAL:5m}

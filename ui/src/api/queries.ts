@@ -1,7 +1,8 @@
-import { QueryClient, useQuery } from '@tanstack/react-query';
-import { api } from './client';
+import { QueryClient, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { useEffect, useRef } from 'react';
+import { useApiClient } from './ApiClientContext';
 import { ApiRequestError } from './errors';
-import type { GraphParams, ImpactParams } from './types';
+import type { GraphParams, ImpactParams, IngestStatus } from './types';
 
 export const queryKeys = {
   graph: (params: GraphParams) => ['graph', params] as const,
@@ -29,10 +30,12 @@ export function createQueryClient(): QueryClient {
 }
 
 export function useGraph(params: GraphParams = {}) {
+  const api = useApiClient();
   return useQuery({ queryKey: queryKeys.graph(params), queryFn: () => api.getGraph(params) });
 }
 
 export function useImpact(params: ImpactParams | null) {
+  const api = useApiClient();
   return useQuery({
     queryKey: queryKeys.impact(params ?? { service: '' }),
     queryFn: () => api.getImpact(params as ImpactParams),
@@ -41,5 +44,51 @@ export function useImpact(params: ImpactParams | null) {
 }
 
 export function useCriticality() {
+  const api = useApiClient();
   return useQuery({ queryKey: queryKeys.criticality(), queryFn: () => api.getCriticality() });
+}
+
+// Tur sürerken bitişi çabuk görmek için sık, boştayken seyrek sorgulanır.
+const STATUS_POLL_IDLE_MS = 15_000;
+const STATUS_POLL_RUNNING_MS = 2_000;
+
+export function useIngestStatus() {
+  const api = useApiClient();
+  return useQuery({
+    queryKey: queryKeys.ingestStatus(),
+    queryFn: () => api.getIngestStatus(),
+    staleTime: 0,
+    refetchInterval: (query) =>
+      query.state.data?.state === 'RUNNING' ? STATUS_POLL_RUNNING_MS : STATUS_POLL_IDLE_MS,
+  });
+}
+
+export function useRefreshIngest() {
+  const api = useApiClient();
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: () => api.refreshIngest(),
+    // 409'da da tazelenir: tur sürüyorsa durum RUNNING'e döner ve düğme kilitlenir.
+    onSettled: () => queryClient.invalidateQueries({ queryKey: queryKeys.ingestStatus() }),
+  });
+}
+
+/**
+ * Her yeni toplama turundan sonra (lastRunAt değişti ya da graf hazır hâle geldi) harita ve kritiklik
+ * yeniden çekilir; böylece yeni tur sayfa yenilenmeden görünür.
+ */
+export function useRefetchOnNewIngestRun(status: IngestStatus | undefined) {
+  const queryClient = useQueryClient();
+  const previous = useRef<Pick<IngestStatus, 'lastRunAt' | 'graphReady'> | null>(null);
+
+  useEffect(() => {
+    if (!status) return;
+    const before = previous.current;
+    previous.current = { lastRunAt: status.lastRunAt, graphReady: status.graphReady };
+    if (!before) return;
+    if (before.lastRunAt !== status.lastRunAt || (!before.graphReady && status.graphReady)) {
+      void queryClient.invalidateQueries({ queryKey: ['graph'] });
+      void queryClient.invalidateQueries({ queryKey: queryKeys.criticality() });
+    }
+  }, [status, queryClient]);
 }

@@ -1,0 +1,109 @@
+[
+  {
+    "id": 1,
+    "services": [
+      "account",
+      "customer"
+    ],
+    "edges": [
+      {
+        "id": "account->customer",
+        "source": "account",
+        "target": "customer",
+        "type": "CALLS",
+        "via": null,
+        "sources": [
+          "TRACE",
+          "STATIC"
+        ],
+        "confidence": 9,
+        "class": "KESIN",
+        "callCount": 370,
+        "errorRate": null,
+        "p95Ms": null,
+        "lastSeen": "2026-12-07T19:20:00Z"
+      },
+      {
+        "id": "customer->account",
+        "source": "customer",
+        "target": "account",
+        "type": "CALLS",
+        "via": null,
+        "sources": [
+          "TRACE",
+          "STATIC"
+        ],
+        "confidence": 9,
+        "class": "KESIN",
+        "callCount": 129,
+        "errorRate": null,
+        "p95Ms": null,
+        "lastSeen": "2026-12-07T19:20:00Z"
+      }
+    ]
+  },
+  {
+    "id": 2,
+    "services": [
+      "ledger",
+      "notification",
+      "transfer"
+    ],
+    "edges": [
+      {
+        "id": "ledger->transfer",
+        "source": "ledger",
+        "target": "transfer",
+        "type": "CONSUMES",
+        "via": [
+          "kafka:transfer.completed"
+        ],
+        "sources": [
+          "TRACE",
+          "STATIC"
+        ],
+        "confidence": 9,
+        "class": "KESIN",
+        "callCount": null,
+        "errorRate": null,
+        "p95Ms": null,
+        "lastSeen": null
+      },
+      {
+        "id": "notification->ledger",
+        "source": "notification",
+        "target": "ledger",
+        "type": "CONSUMES",
+        "via": [
+          "kafka:ledger.posted"
+        ],
+        "sources": [
+          "TRACE",
+          "STATIC"
+        ],
+        "confidence": 9,
+        "class": "KESIN",
+        "callCount": null,
+        "errorRate": null,
+        "p95Ms": null,
+        "lastSeen": null
+      },
+      {
+        "id": "transfer->notification",
+        "source": "transfer",
+        "target": "notification",
+        "type": "CALLS",
+        "via": null,
+        "sources": [
+          "STATIC"
+        ],
+        "confidence": 3,
+        "class": "POTANSIYEL",
+        "callCount": null,
+        "errorRate": null,
+        "p95Ms": null,
+        "lastSeen": null
+      }
+    ]
+  }
+]

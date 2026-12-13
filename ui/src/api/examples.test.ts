@@ -3,7 +3,7 @@
 import { describe, expect, it } from 'vitest';
 import { examples } from './mock';
 
-const { graph, impact, criticality, ingestStatus } = examples;
+const { graph, impact, criticality, ingestStatus, ingestStatusInitial, cycles, teams, config } = examples;
 
 const RISK_LEVELS = ['YUKSEK', 'ORTA', 'DUSUK'];
 const CLASSES = ['KESIN', 'POTANSIYEL'];
@@ -37,6 +37,10 @@ describe('örnekler sözleşme alanlarını birebir taşır', () => {
       if (!edge.sources.includes('TRACE')) {
         expect([edge.callCount, edge.errorRate, edge.p95Ms]).toEqual([null, null, null]);
       }
+      // Sözleşme bölüm 3: mesaj sayısı çağrı hacmi sayılmaz; CONSUMES kenarında metrikler ve lastSeen null.
+      if (edge.type === 'CONSUMES') {
+        expect([edge.callCount, edge.errorRate, edge.p95Ms, edge.lastSeen]).toEqual([null, null, null, null]);
+      }
       expect(CLASSES).toContain(edge.class);
       edge.sources.forEach((s) => expect(SOURCES).toContain(s));
       expect(edge.class).toBe(edge.confidence >= 7 ? 'KESIN' : 'POTANSIYEL');
@@ -56,7 +60,7 @@ describe('örnekler sözleşme alanlarını birebir taşır', () => {
   });
 
   it('criticality', () => {
-    const expected = ['betweenness', 'callVolume', 'certainImpact', 'fanIn', 'fanOut', 'inCycle',
+    const expected = ['betweenness', 'callVolume', 'certainImpact', 'external', 'fanIn', 'fanOut', 'inCycle',
       'potentialImpact', 'rank', 'riskLevel', 'riskScore', 'service', 'spofCandidate', 'team', 'tier'].sort();
     criticality.forEach((row, i) => {
       expect(keysOf(row)).toEqual(expected);
@@ -66,8 +70,51 @@ describe('örnekler sözleşme alanlarını birebir taşır', () => {
     expect(scores).toEqual([...scores].sort((a, b) => b - a));
   });
 
+  it('cycles: kenarlar /graph kenarlarıyla aynı', () => {
+    for (const cycle of cycles) {
+      expect(keysOf(cycle)).toEqual(['edges', 'id', 'services']);
+      for (const edge of cycle.edges) {
+        expect(cycle.services).toContain(edge.source);
+        expect(cycle.services).toContain(edge.target);
+        expect(edge).toEqual(graph.edges.find((e) => e.id === edge.id));
+      }
+    }
+  });
+
+  it('teams: /impact teams[] ile aynı ekip aynı iletişimle', () => {
+    for (const team of teams) {
+      expect(keysOf(team)).toEqual(['contact', 'domains', 'services', 'team']);
+    }
+    for (const t of impact.teams) {
+      expect(teams.find((x) => x.team === t.team)?.contact).toBe(t.contact);
+    }
+  });
+
+  it('config', () => {
+    expect(keysOf(config)).toEqual(['analysis', 'catalog', 'confidence', 'risk']);
+    expect(config.analysis.maxDepth).toBe(10);
+  });
+
   it('ingest status', () => {
     expect(['IDLE', 'RUNNING', 'FAILED']).toContain(ingestStatus.state);
+    expect(keysOf(ingestStatus).sort()).toEqual(
+      ['counts', 'graphReady', 'lastRunAt', 'lastRunDurationMs', 'sources', 'state', 'warnings', 'windowMinutes'],
+    );
+    expect(ingestStatus.graphReady).toBe(true);
+    expect(ingestStatus.counts && keysOf(ingestStatus.counts).sort()).toEqual(['dependsOn', 'edges', 'services']);
+    Object.entries(ingestStatus.sources).forEach(([source, state]) => {
+      expect(SOURCES).toContain(source);
+      expect(['OK', 'FAILED']).toContain(state);
+    });
+  });
+
+  it('ingest status ilk turdan önce: graf hazır değil, ölçüme bağlı alanlar null', () => {
+    expect(keysOf(ingestStatusInitial).sort()).toEqual(keysOf(ingestStatus).sort());
+    expect(ingestStatusInitial.graphReady).toBe(false);
+    expect(ingestStatusInitial.lastRunAt).toBeNull();
+    expect(ingestStatusInitial.lastRunDurationMs).toBeNull();
+    expect(ingestStatusInitial.counts).toBeNull();
+    expect(ingestStatusInitial.sources).toEqual({});
   });
 });
 
@@ -118,6 +165,31 @@ describe('örnekler test ortamıyla tutarlı (ground-truth.yaml)', () => {
       expect(node).toMatchObject({ riskScore: row.riskScore, riskLevel: row.riskLevel, tier: row.tier,
         team: row.team, inCycle: row.inCycle, spofCandidate: row.spofCandidate });
     }
-    expect(impact.summary.riskScore).toBe(graph.nodes.find((n) => n.id === 'account')?.riskScore);
+    // Üç dosya da aynı ölçümden gerçek uç cevabıyla üretilir (E2); aynı servisin skoru her yerde aynıdır.
+    const account = criticality.find((r) => r.service === impact.service);
+    expect(impact.summary.riskScore).toBe(graph.nodes.find((n) => n.id === impact.service)?.riskScore);
+    expect(impact.summary.riskScore).toBe(account?.riskScore);
+    expect(impact.summary.riskLevel).toBe(account?.riskLevel);
+  });
+
+  it('yuvarlama: skor ve puanlar 1, ham değerler 3 ondalık (Analiz Kuralları bölüm 5)', () => {
+    const decimals = (v: number) => (String(v).split('.')[1] ?? '').length;
+    for (const row of criticality) {
+      expect(decimals(row.riskScore)).toBeLessThanOrEqual(1);
+      expect(decimals(row.betweenness)).toBeLessThanOrEqual(3);
+    }
+    for (const node of graph.nodes) {
+      expect(decimals(node.riskScore)).toBeLessThanOrEqual(1);
+    }
+    for (const f of impact.riskBreakdown) {
+      expect(decimals(f.raw)).toBeLessThanOrEqual(3);
+      expect(decimals(f.points)).toBeLessThanOrEqual(1);
+    }
+  });
+
+  it('criticality: azalan skor, eşitlikte servis adı; dış sistem işaretli', () => {
+    const sorted = [...criticality].sort((a, b) => b.riskScore - a.riskScore || a.service.localeCompare(b.service));
+    expect(criticality.map((r) => r.service)).toEqual(sorted.map((r) => r.service));
+    expect(criticality.filter((r) => r.external).map((r) => r.service)).toEqual(['core-banking']);
   });
 });

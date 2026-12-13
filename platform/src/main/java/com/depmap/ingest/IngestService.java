@@ -31,6 +31,7 @@ import org.slf4j.LoggerFactory;
  * {@link GraphWriter} ile yazılır. Grafı dolduran tek yol budur.
  *
  * <p>Adapter'lar ortak arayüzle gelir; yeni kaynak (ör. StaticAdapter) bu sınıf değişmeden tura girer.
+ * Ayarı verilmemiş (devre dışı) kaynak çalıştırılmaz ve {@code sources}'ta görünmez; uyarısı durumda kalır.
  * Bir kaynağın hatası turu durdurmaz: o kaynak {@code FAILED} işaretlenir, diğerlerinin kayıtları
  * yazılır ve GraphWriter'ın birleştirme semantiği o kaynağın önceki kenarlarını korur.
  */
@@ -66,7 +67,8 @@ public class IngestService implements AutoCloseable {
         this.services = List.copyOf(services);
         this.aliases = Map.copyOf(aliases);
         this.clock = Objects.requireNonNull(clock, "clock");
-        this.status = new AtomicReference<>(IngestStatus.initial(traceWindow.toMinutes()));
+        // Devre dışı kaynağın uyarısı ilk turdan önce de görünsün.
+        this.status = new AtomicReference<>(IngestStatus.initial(traceWindow.toMinutes(), disabledWarnings()));
     }
 
     /** Turu arka planda başlatır; bir tur sürüyorsa yenisini başlatmaz. */
@@ -124,6 +126,17 @@ public class IngestService implements AutoCloseable {
         }
     }
 
+    private List<String> disabledWarnings() {
+        return adapters.stream().filter(a -> !a.enabled()).flatMap(a -> a.warnings().stream()).toList();
+    }
+
+    static String emptySourceWarning(Source source) {
+        if (source == Source.TRACE) {
+            return "TRACE: pencerede servis çağrısı bulunamadı; yük üreteci çalışıyor mu?";
+        }
+        return source + ": pencerede kayıt bulunamadı";
+    }
+
     private void runRound() {
         Instant startedAt = clock.instant();
         long startNanos = System.nanoTime();
@@ -132,9 +145,19 @@ public class IngestService implements AutoCloseable {
         List<RawRelation> records = new ArrayList<>();
 
         for (SourceAdapter adapter : adapters) {
+            if (!adapter.enabled()) {
+                warnings.addAll(adapter.warnings());
+                continue;
+            }
             try {
-                records.addAll(adapter.collect());
+                List<RawRelation> collected = adapter.collect();
+                records.addAll(collected);
                 sources.put(adapter.source(), SourceState.OK);
+                if (collected.isEmpty()) {
+                    // Kaynak erişilebilir ama boş: FAILED değildir, yine de sessiz kalırsa harita eksik görünür.
+                    warnings.add(emptySourceWarning(adapter.source()));
+                }
+                warnings.addAll(adapter.warnings());
             } catch (RuntimeException e) {
                 sources.put(adapter.source(), SourceState.FAILED);
                 warnings.add(adapter.source() + " kaynağı okunamadı: " + e.getMessage());
