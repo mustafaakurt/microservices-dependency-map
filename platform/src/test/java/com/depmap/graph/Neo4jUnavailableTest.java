@@ -60,6 +60,17 @@ class Neo4jUnavailableTest {
     }
 
     @Test
+    void apiReturns503InsteadOfRaw500() {
+        for (String path : java.util.List.of("/api/v1/impact?service=account", "/api/v1/services",
+                "/api/v1/services/account")) {
+            ResponseEntity<Map> response = http.getForEntity(path, Map.class);
+            assertThat(response.getStatusCode()).as(path).isEqualTo(HttpStatus.SERVICE_UNAVAILABLE);
+            assertThat(response.getBody()).as(path).containsEntry("status", 503)
+                    .containsEntry("code", "GRAPH_NOT_READY").containsKeys("message", "hint");
+        }
+    }
+
+    @Test
     void connectivityCheckLogsMeaningfulError(CapturedOutput output) {
         assertThat(connectivityCheck.check()).isFalse();
 
