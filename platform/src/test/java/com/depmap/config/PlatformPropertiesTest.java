@@ -189,6 +189,33 @@ class PlatformPropertiesTest {
         runner.withPropertyValues("SPOF_IMPACT_RATIO=1.5").run(ctx -> assertThat(ctx).hasFailed());
     }
 
+    @Test
+    void maxDepthDefaultsToTenAndComesFromEnvironment() {
+        runner.run(ctx -> assertThat(ctx.getBean(PlatformProperties.class).analysis().maxDepth()).isEqualTo(10));
+        runner.withPropertyValues("ANALYSIS_MAX_DEPTH=8")
+                .run(ctx -> assertThat(ctx.getBean(PlatformProperties.class).analysis().maxDepth()).isEqualTo(8));
+    }
+
+    @Test
+    void invalidMaxDepthFailsStartup() {
+        runner.withPropertyValues("ANALYSIS_MAX_DEPTH=0").run(ctx -> assertThat(ctx).hasFailed());
+        // Varsayılan derinlik izin verilen aralığın dışında kalamaz.
+        runner.withPropertyValues("ANALYSIS_MAX_DEPTH=4").run(ctx -> assertThat(ctx).hasFailed());
+        runner.withPropertyValues("ANALYSIS_MAX_DEPTH=4", "ANALYSIS_DEFAULT_DEPTH=4")
+                .run(ctx -> assertThat(ctx).hasNotFailed());
+    }
+
+    @Test
+    void corsAllowedOriginsDefaultToLocalUiAndComeFromEnvironment() {
+        runner.run(ctx -> assertThat(ctx.getBean(PlatformProperties.class).api().corsAllowedOrigins())
+                .containsExactly("http://localhost:5173"));
+        runner.withPropertyValues("CORS_ALLOWED_ORIGINS=https://ui.example,http://localhost:3000")
+                .run(ctx -> assertThat(ctx.getBean(PlatformProperties.class).api().corsAllowedOrigins())
+                        .containsExactly("https://ui.example", "http://localhost:3000"));
+        runner.withPropertyValues("CORS_ALLOWED_ORIGINS=")
+                .run(ctx -> assertThat(ctx.getBean(PlatformProperties.class).api().corsAllowedOrigins()).isEmpty());
+    }
+
     @Configuration
     @EnableConfigurationProperties(PlatformProperties.class)
     static class Config {
