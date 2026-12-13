@@ -37,7 +37,7 @@ public record IngestStatus(
         warnings = List.copyOf(warnings);
     }
 
-    static IngestStatus initial(long windowMinutes) {
-        return new IngestStatus(IngestState.IDLE, null, null, windowMinutes, Map.of(), null, List.of(), false);
+    static IngestStatus initial(long windowMinutes, List<String> warnings) {
+        return new IngestStatus(IngestState.IDLE, null, null, windowMinutes, Map.of(), null, warnings, false);
     }
 }
