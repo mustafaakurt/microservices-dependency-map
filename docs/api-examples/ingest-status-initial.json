@@ -1,0 +1,10 @@
+{
+  "state": "IDLE",
+  "lastRunAt": null,
+  "lastRunDurationMs": null,
+  "windowMinutes": 15,
+  "sources": { },
+  "counts": null,
+  "warnings": [ ],
+  "graphReady": false
+}

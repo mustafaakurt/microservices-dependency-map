@@ -3,6 +3,8 @@ package com.depmap.ingest;
 import com.depmap.adapter.Source;
 import com.depmap.graph.GraphCounts;
 import java.time.Instant;
+import java.util.Collections;
+import java.util.EnumMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
@@ -28,7 +30,10 @@ public record IngestStatus(
 
     public IngestStatus {
         Objects.requireNonNull(state, "state");
-        sources = Map.copyOf(sources);
+        // Enum sırası (TRACE, STATIC, MANUAL) korunsun: JSON çıktısı ve örnek dosyalar kararlı kalır.
+        Map<Source, SourceState> ordered = new EnumMap<>(Source.class);
+        ordered.putAll(sources);
+        sources = Collections.unmodifiableMap(ordered);
         warnings = List.copyOf(warnings);
     }
 

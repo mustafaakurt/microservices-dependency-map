@@ -29,6 +29,10 @@ public class ApiException extends RuntimeException {
         return new ApiException(HttpStatus.SERVICE_UNAVAILABLE, "GRAPH_NOT_READY", message, hint);
     }
 
+    public static ApiException ingestRunning(String message, String hint) {
+        return new ApiException(HttpStatus.CONFLICT, "INGEST_RUNNING", message, hint);
+    }
+
     public HttpStatus status() {
         return status;
     }

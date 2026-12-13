@@ -164,6 +164,42 @@ class IngestServiceTest {
     }
 
     @Test
+    void emptyTraceSourceIsOkWithWarning() {
+        IngestService ingest = service(
+                adapter(Source.TRACE, List::of),
+                adapter(Source.MANUAL, () -> List.of(call())));
+
+        ingest.runNow();
+
+        IngestStatus status = ingest.status();
+        assertThat(status.sources()).containsEntry(Source.TRACE, SourceState.OK);
+        assertThat(status.warnings())
+                .contains("TRACE: pencerede servis çağrısı bulunamadı; yük üreteci çalışıyor mu?");
+    }
+
+    @Test
+    void emptyNonTraceSourceGetsGenericWarning() {
+        IngestService ingest = service(
+                adapter(Source.STATIC, List::of),
+                adapter(Source.MANUAL, () -> List.of(call())));
+
+        ingest.runNow();
+
+        assertThat(ingest.status().warnings()).contains("STATIC: pencerede kayıt bulunamadı")
+                .noneSatisfy(w -> assertThat(w).startsWith("MANUAL:"));
+    }
+
+    @Test
+    void sourceWithRecordsGetsNoEmptyWarning() {
+        IngestService ingest = service(adapter(Source.TRACE, () -> List.of(call())));
+
+        ingest.runNow();
+
+        assertThat(ingest.status().sources()).containsEntry(Source.TRACE, SourceState.OK);
+        assertThat(ingest.status().warnings()).noneSatisfy(w -> assertThat(w).contains("bulunamadı"));
+    }
+
+    @Test
     void windowMinutesIsTempoLookbackInMinutes() {
         IngestStatus status = service(adapter(Source.MANUAL, () -> List.of(call()))).status();
 

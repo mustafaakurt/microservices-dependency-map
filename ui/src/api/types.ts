@@ -214,12 +214,15 @@ export interface AnalysisConfig {
 
 // GET /ingest/status
 
+// İlk turdan önce lastRunAt, lastRunDurationMs ve counts null, sources boştur
+// (docs/api-examples/ingest-status-initial.json). Kurulu olmayan kaynak sources'ta görünmez.
 export interface IngestStatus {
   state: IngestState;
-  lastRunAt: string;
-  lastRunDurationMs: number;
+  lastRunAt: string | null;
+  lastRunDurationMs: number | null;
   windowMinutes: number;
-  sources: Record<DataSource, SourceState>;
-  counts: { services: number; edges: number };
+  sources: Partial<Record<DataSource, SourceState>>;
+  counts: { services: number; edges: number; dependsOn: number } | null;
   warnings: string[];
+  graphReady: boolean;
 }

@@ -27,6 +27,12 @@ import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.databind.ObjectWriter;
 import com.fasterxml.jackson.databind.node.ObjectNode;
+import com.sun.net.httpserver.HttpExchange;
+import com.sun.net.httpserver.HttpServer;
+import java.io.IOException;
+import java.io.OutputStream;
+import java.net.InetSocketAddress;
+import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.time.Clock;
@@ -36,6 +42,7 @@ import java.time.ZoneOffset;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
+import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -81,6 +88,43 @@ class ApiIT {
         registry.add("SERVICES_YAML_PATH", () -> CONFIG.resolve("services.yaml").toString());
         registry.add("DEPENDENCIES_YAML_PATH", () -> CONFIG.resolve("dependencies.yaml").toString());
         registry.add("INGEST_ENABLED", () -> "false");
+        registry.add("TEMPO_URL", ApiIT::fakeTempoUrl);
+    }
+
+    // Kayıtlı test ortamı yanıtlarını (tempo/load) veren sahte Tempo; istek üzerine toplama turu gerçek
+    // TraceAdapter ile buradan okur.
+    private static HttpServer tempo;
+
+    private static synchronized String fakeTempoUrl() {
+        if (tempo == null) {
+            try {
+                tempo = HttpServer.create(new InetSocketAddress("127.0.0.1", 0), 0);
+            } catch (IOException e) {
+                throw new IllegalStateException(e);
+            }
+            Path dir = TempoFixtures.dir("load");
+            tempo.createContext("/api/search", ex -> respond(ex, dir.resolve("search.json")));
+            tempo.createContext("/api/v2/traces/", ex -> respond(ex, dir.resolve("traces")
+                    .resolve(ex.getRequestURI().getPath().substring("/api/v2/traces/".length()) + ".json")));
+            tempo.start();
+        }
+        return "http://127.0.0.1:" + tempo.getAddress().getPort();
+    }
+
+    private static void respond(HttpExchange ex, Path file) throws IOException {
+        byte[] body = Files.exists(file) ? Files.readAllBytes(file) : "{}".getBytes(StandardCharsets.UTF_8);
+        ex.getResponseHeaders().add("Content-Type", "application/json");
+        ex.sendResponseHeaders(Files.exists(file) ? 200 : 404, body.length);
+        try (OutputStream out = ex.getResponseBody()) {
+            out.write(body);
+        }
+    }
+
+    @AfterAll
+    static void stopTempo() {
+        if (tempo != null) {
+            tempo.stop(0);
+        }
     }
 
     @Autowired
@@ -261,6 +305,63 @@ class ApiIT {
                 assertThat(withoutGeneratedAt(actual)).as(example[0])
                         .isEqualTo(withoutGeneratedAt(JsonShape.example(example[0])));
             }
+        }
+    }
+
+    /**
+     * ingest-status-initial.json uygulama kalktığında, ingest-status.json istek üzerine başlatılan ilk turdan
+     * sonraki gerçek cevaptır (kaynaklar: sahte Tempo ve config/ YAML'ları). Zamana bağlı lastRunAt ve
+     * lastRunDurationMs karşılaştırılmaz. Yeniden üretmek için examplesAreRealResponsesForWeekTwoMeasurement'a
+     * bakın; aynı bayrak bu dosyaları da yazar.
+     */
+    @Test
+    void ingestStatusExamplesAreRealResponses() throws Exception {
+        boolean write = Boolean.getBoolean("depmap.examples.write");
+
+        JsonNode initial = json("/api/v1/ingest/status");
+        assertThat(initial.get("graphReady").asBoolean()).as("bu sınıfta daha önce tur çalışmamalı").isFalse();
+        assertThat(initial.get("lastRunAt").isNull()).isTrue();
+        assertThat(initial.get("lastRunDurationMs").isNull()).isTrue();
+        assertThat(initial.get("counts").isNull()).isTrue();
+        writeOrCompare(write, "ingest-status-initial.json", initial);
+
+        ResponseEntity<String> refresh = http.postForEntity("/api/v1/ingest/refresh", null, String.class);
+        assertThat(refresh.getStatusCode()).isEqualTo(HttpStatus.ACCEPTED);
+        JsonNode done = awaitRoundEnd();
+
+        assertThat(done.get("state").asText()).isEqualTo("IDLE");
+        assertThat(done.get("graphReady").asBoolean()).isTrue();
+        assertThat(done.get("sources").get("TRACE").asText()).isEqualTo("OK");
+        assertThat(done.get("sources").get("MANUAL").asText()).isEqualTo("OK");
+        assertThat(done.get("counts").get("services").asLong()).isPositive();
+        assertThat(Instant.parse(done.get("lastRunAt").asText())).isNotNull();
+        ObjectNode stable = done.deepCopy();
+        stable.remove(List.of("lastRunAt", "lastRunDurationMs"));
+        if (write) {
+            writeOrCompare(true, "ingest-status.json", done);
+        } else {
+            ObjectNode expected = JsonShape.example("ingest-status.json").deepCopy();
+            expected.remove(List.of("lastRunAt", "lastRunDurationMs"));
+            assertThat(stable).as("ingest-status.json").isEqualTo(expected);
+        }
+    }
+
+    private JsonNode awaitRoundEnd() throws Exception {
+        long deadline = System.nanoTime() + Duration.ofSeconds(60).toNanos();
+        JsonNode status = json("/api/v1/ingest/status");
+        while ("RUNNING".equals(status.get("state").asText()) && System.nanoTime() < deadline) {
+            Thread.sleep(100);
+            status = json("/api/v1/ingest/status");
+        }
+        assertThat(status.get("state").asText()).as("tur 60 sn içinde bitmeli").isNotEqualTo("RUNNING");
+        return status;
+    }
+
+    private static void writeOrCompare(boolean write, String file, JsonNode actual) throws IOException {
+        if (write) {
+            Files.writeString(JsonShape.EXAMPLES.resolve(file), PRETTY.writeValueAsString(actual) + "\n");
+        } else {
+            assertThat(actual).as(file).isEqualTo(JsonShape.example(file));
         }
     }
 

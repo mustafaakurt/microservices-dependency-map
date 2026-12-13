@@ -1,10 +1,17 @@
 {
   "state": "IDLE",
-  "lastRunAt": "2026-12-03T20:10:00Z",
-  "lastRunDurationMs": 3200,
+  "lastRunAt": "2026-12-13T14:11:29.776299800Z",
+  "lastRunDurationMs": 7624,
   "windowMinutes": 15,
-  "sources": { "TRACE": "OK", "STATIC": "OK", "MANUAL": "OK" },
-  "counts": { "services": 8, "edges": 14, "dependsOn": 12 },
-  "warnings": [],
+  "sources": {
+    "TRACE": "OK",
+    "MANUAL": "OK"
+  },
+  "counts": {
+    "services": 8,
+    "edges": 13,
+    "dependsOn": 11
+  },
+  "warnings": [ ],
   "graphReady": true
 }

@@ -4,6 +4,7 @@ import graphExample from '../../../docs/api-examples/graph.json';
 import impactExample from '../../../docs/api-examples/impact.json';
 import criticalityExample from '../../../docs/api-examples/criticality.json';
 import ingestStatusExample from '../../../docs/api-examples/ingest-status.json';
+import ingestStatusInitialExample from '../../../docs/api-examples/ingest-status-initial.json';
 import cyclesExample from '../../../docs/api-examples/cycles.json';
 import teamsExample from '../../../docs/api-examples/teams.json';
 import configExample from '../../../docs/api-examples/config.json';
@@ -26,6 +27,7 @@ export const examples = {
   impact: impactExample as ImpactResponse,
   criticality: criticalityExample as CriticalityResponse,
   ingestStatus: ingestStatusExample as IngestStatus,
+  ingestStatusInitial: ingestStatusInitialExample as IngestStatus,
   cycles: cyclesExample as CyclesResponse,
   teams: teamsExample as TeamsResponse,
   config: configExample as AnalysisConfig,
