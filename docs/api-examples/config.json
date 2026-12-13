@@ -1,0 +1,37 @@
+{
+  "analysis": {
+    "defaultDepth": 5,
+    "maxDepth": 10,
+    "certainThreshold": 7,
+    "spofImpactRatio": 0.7
+  },
+  "confidence": {
+    "traceScore": 7,
+    "manualScore": 7,
+    "staticScore": 3,
+    "staleTraceScore": 4,
+    "frequencyThreshold": 100,
+    "staleDays": 7
+  },
+  "risk": {
+    "weights": {
+      "impact": 35,
+      "tier": 25,
+      "fanIn": 15,
+      "betweenness": 15,
+      "callVolume": 10
+    },
+    "levels": {
+      "high": 70.0,
+      "medium": 40.0
+    },
+    "tierFactors": {
+      "tier1": 1.0,
+      "tier2": 0.6,
+      "tier3": 0.3
+    }
+  },
+  "catalog": {
+    "defaultTier": 2
+  }
+}

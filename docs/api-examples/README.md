@@ -9,36 +9,27 @@ REST API Sözleşmesi'nin (doküman 5) örnek yanıtlarıdır. Arayüz mock modd
 | `services.json` | `GET /api/v1/services` |
 | `service-detail.json` | `GET /api/v1/services/account` |
 | `criticality.json` | `GET /api/v1/criticality` |
+| `cycles.json` | `GET /api/v1/cycles` |
+| `teams.json` | `GET /api/v1/teams` |
+| `config.json` | `GET /api/v1/config` |
 | `ingest-status.json` | `GET /api/v1/ingest/status` |
 | `error.json` | Hata biçimi (404 `SERVICE_NOT_FOUND`) |
 
 ## Değerler nereden geliyor
 
-**Gerçek uç yanıtları (E1).** `impact.json`, `services.json` ve `service-detail.json` elle yazılmadı. Bunlar gerçek uçların (`MergeEngine`, `GraphWriter`, Neo4j, `GraphReader`, analiz çekirdeği) cevabıdır. Girdi, D3 testleriyle aynı veridir: `docs/reports/hafta2-kontrol.md`, "DEPENDS_ON kenarları ve ground truth" tablosunun tur 1 ölçümü. Bu tabloda kenar başına TRACE `callCount` var, MANUAL kenarlar ise `config/dependencies.yaml`'dan geliyor. Rapor `errorRate` ve `p95` ölçmediği için `service-detail.json` içindeki bu alanlar `null`'dır. Endpoint verisi de olmadığından `endpoints` boştur. Güven ve sınıflar gerçek kurallarla hesaplandı: TRACE 7 + sıklık bonusu = 8, raporla aynı. Örneğin `account` risk skoru 71,3'tür. Değişmemesi gerekenler ground-truth'tan gelir: 6 kesin etki ve mesafeleri, ekipler, SPOF ve döngü işaretleri. `impacted` listesi önce `distance`'a, sonra servis adına göre sıralıdır.
+**Gerçek uç yanıtları (E1, E2).** `ingest-status.json` ve `error.json` dışındaki tüm dosyalar elle yazılmadı. Bunlar gerçek uçların (`MergeEngine`, `GraphWriter`, Neo4j, `GraphReader`, analiz çekirdeği) cevabıdır. Girdi, D3 testleriyle aynı veridir: `docs/reports/hafta2-kontrol.md`, "DEPENDS_ON kenarları ve ground truth" tablosunun tur 1 ölçümü. Bu tabloda kenar başına TRACE `callCount` var, MANUAL kenarlar ise `config/dependencies.yaml`'dan geliyor. Rapor `errorRate` ve `p95` ölçmediği için bu alanlar `null`'dır. Endpoint verisi de olmadığından `endpoints` boştur. Güven ve sınıflar gerçek kurallarla hesaplandı: TRACE 7 + sıklık bonusu = 8, raporla aynı. Değişmemesi gerekenler ground-truth'tan gelir: 8 servis ve 12 `DEPENDS_ON` kenarı, account için 6 kesin etki ve mesafeleri, ekipler, iki döngü, SPOF ve döngü işaretleri. Örneğin `account` risk skoru 71,3'tür.
 
-Dosyaları `platform` dizininde `mvn verify -Dit.test=ApiIT -Ddepmap.examples.write=true` yeniden üretir. Bayrak verilmezse `ApiIT`, dosyaların uç cevabıyla aynı olduğunu doğrular (`generatedAt` hariç). Web katmanı sözleşme testleri (`ImpactApiTest`, `ServiceApiTest`) bu dosyalarla alan adlarını ve JSON tiplerini karşılaştırır.
+**#9 ölçüm değildir.** `transfer -> notification` (#9) yalnızca STATIC kaynaklıdır ve StaticAdapter (C6, #21) henüz yok. C6 bitene kadar `ApiIT` bu kenarı ground-truth #9'dan tek bir ham STATIC kaydı olarak `MergeEngine`'e verir (StaticAdapter'ın üreteceği kayıtla aynı biçim); güvenini (3, `POTANSIYEL`) `ConfidenceScorer` hesaplar, Neo4j'ye doğrudan yazılmaz. C6'nın kabul kriteri: bu elle eklenen kayıt kaldırılır, gerçek StaticAdapter testbed'i tarar ve yeniden üretilen dosyalar mevcutlarla birebir aynı çıkar.
 
-Aşağıdaki türetme notları, bu üç dosya dışındaki örnekler içindir.
+Dosyaları `platform` dizininde `mvn verify -Dit.test=ApiIT -Ddepmap.examples.write=true` yeniden üretir. Bayrak verilmezse `ApiIT`, dosyaların uç cevabıyla aynı olduğunu doğrular (`generatedAt` hariç). Web katmanı sözleşme testleri (`ImpactApiTest`, `ServiceApiTest`, `GraphApiTest`, `CriticalityApiTest`, `CycleApiTest`, `TeamApiTest`, `ConfigApiTest`) bu dosyalarla alan adlarını ve JSON tiplerini karşılaştırır. Aynı veriden üretildikleri için bir servisin skoru `impact`, `graph`, `services` ve `criticality` dosyalarında aynıdır; `ui/src/api/examples.test.ts` bunu doğrular.
 
-**Türetilmiş değerler.** Bunlar `config/ground-truth.yaml`, `config/services.yaml` ve Analiz Kuralları'ndan (doküman 4, bölüm 1-6) türetildi. Bu değerler doğru olmalıdır.
+**Yuvarlama.** Skor ve puanlar 1, ham değerler (faktör ham değerleri ve `betweenness`) 3 ondalıkla gösterilir (Analiz Kuralları bölüm 5).
 
-- `graph.json` içindeki 8 servis ve 12 `DEPENDS_ON` kenarı. Kafka ilişkilerinde yön tüketiciden üreticiye doğrudur (`ledger -> transfer`, `notification -> ledger`) ve topic adı `via` alanında verilir.
-- Kenar kaynakları ve güven sınıfları. #9 `transfer -> notification` yalnızca `STATIC` kaynaklı, güveni 3, sınıfı `POTANSIYEL`. #14 `ledger -> core-banking` yalnızca `MANUAL` kaynaklı, güveni 7. Trace kaynağı olan kenarlarda güven, sıklık bonusu sayılarak 9 alındı. Kafka kenarlarında güven `min(PUBLISHES, CONSUMES)` = 8.
-- `inCycle`: `{account, customer}` ve `{transfer, notification, ledger}` döngüleri.
-- `spofCandidate`: account ve customer. İkisinin de kesin etkisi 6, eşik ise 0,7 × 7 = 4,9.
-- `external`: core-banking.
-- `criticality.json`: `certainImpact`, `potentialImpact`, `fanIn`, `fanOut`, `inCycle`, `spofCandidate`, `team` ve `tier`. Ground-truth'ta etki listesi olmayan channel-api, fraud ve core-banking için etkiler aynı graf üzerinden türetildi.
-- Risk faktörlerinden E (etki alanı), T (tier) ve F (fan-in).
-
-**Örnek değerler (ölçüm değil).** Bunlar yalnızca biçimi göstermek için yazıldı:
-
-- `betweenness`, `callVolume`, kenarlardaki `callCount`, `errorRate`, `p95Ms` ve `lastSeen`.
-- `riskScore` ve buna bağlı `riskLevel` ile `rank`. Risk skoru, doküman 4 bölüm 5'teki formülle hesaplandı: türetilmiş E, T ve F değerleri ile yukarıdaki örnek B ve V değerleri kullanıldı. Bu yüzden graph ve criticality dosyaları kendi aralarında tutarlıdır, ama gerçek skor ölçümle değişecek.
-- `ingest-status.json` ve `error.json` sözleşmedeki örneklerin aynısıdır.
+**Ölçüme bağlı değerler.** `callCount`, `callVolume`, `betweenness`, `lastSeen` ve risk skorları yukarıdaki tek ölçümden gelir; canlı ortamda farklı çıkar. `ingest-status.json` ve `error.json` sözleşmedeki örneklerin aynısıdır.
 
 ## Sözleşmede açık olan ve burada varsayılan biçimler
 
-- Trace verisi olmayan kenarlarda (yalnızca `STATIC` veya `MANUAL` kaynaklı) `callCount`, `errorRate`, `p95Ms` ve `lastSeen` alanları `null`.
+- Trace verisi olmayan kenarlarda (yalnızca `STATIC` veya `MANUAL` kaynaklı) `callCount`, `errorRate`, `p95Ms` ve `lastSeen` alanları `null`. `CONSUMES` kenarında bu dört alan her zaman `null`'dır (sözleşme bölüm 3).
 - Kafka kenarlarının `type` değeri `CONSUMES`, senkron çağrılarınki `CALLS`.
 - `GET /criticality` yanıtı, sarmalayıcı nesne olmadan düz bir dizidir.
 - `GET /services` yanıtı da düz bir dizidir ve ada göre sıralıdır.
