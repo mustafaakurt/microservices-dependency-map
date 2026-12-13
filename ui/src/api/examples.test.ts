@@ -3,7 +3,7 @@
 import { describe, expect, it } from 'vitest';
 import { examples } from './mock';
 
-const { graph, impact, criticality, ingestStatus, cycles, teams, config } = examples;
+const { graph, impact, criticality, ingestStatus, ingestStatusInitial, cycles, teams, config } = examples;
 
 const RISK_LEVELS = ['YUKSEK', 'ORTA', 'DUSUK'];
 const CLASSES = ['KESIN', 'POTANSIYEL'];
@@ -97,6 +97,24 @@ describe('örnekler sözleşme alanlarını birebir taşır', () => {
 
   it('ingest status', () => {
     expect(['IDLE', 'RUNNING', 'FAILED']).toContain(ingestStatus.state);
+    expect(keysOf(ingestStatus).sort()).toEqual(
+      ['counts', 'graphReady', 'lastRunAt', 'lastRunDurationMs', 'sources', 'state', 'warnings', 'windowMinutes'],
+    );
+    expect(ingestStatus.graphReady).toBe(true);
+    expect(ingestStatus.counts && keysOf(ingestStatus.counts).sort()).toEqual(['dependsOn', 'edges', 'services']);
+    Object.entries(ingestStatus.sources).forEach(([source, state]) => {
+      expect(SOURCES).toContain(source);
+      expect(['OK', 'FAILED']).toContain(state);
+    });
+  });
+
+  it('ingest status ilk turdan önce: graf hazır değil, ölçüme bağlı alanlar null', () => {
+    expect(keysOf(ingestStatusInitial).sort()).toEqual(keysOf(ingestStatus).sort());
+    expect(ingestStatusInitial.graphReady).toBe(false);
+    expect(ingestStatusInitial.lastRunAt).toBeNull();
+    expect(ingestStatusInitial.lastRunDurationMs).toBeNull();
+    expect(ingestStatusInitial.counts).toBeNull();
+    expect(ingestStatusInitial.sources).toEqual({});
   });
 });
 
