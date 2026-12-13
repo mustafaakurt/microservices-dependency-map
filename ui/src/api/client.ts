@@ -8,7 +8,6 @@ import type {
   IngestStatus,
 } from './types';
 import { ApiRequestError } from './errors';
-import { createMockClient } from './mock';
 
 export { ApiRequestError };
 
@@ -20,17 +19,24 @@ export interface ApiConfig {
 }
 
 export interface ApiClient {
+  /** Üst çubuktaki mock rozeti bunu okur. */
+  readonly mode: ApiMode;
   getGraph(params?: GraphParams): Promise<GraphResponse>;
   getImpact(params: ImpactParams): Promise<ImpactResponse>;
   getCriticality(): Promise<CriticalityResponse>;
   getIngestStatus(): Promise<IngestStatus>;
+  /** POST /ingest/refresh: 202'de çözülür, tur sürüyorsa 409 INGEST_RUNNING ile reddedilir. */
+  refreshIngest(): Promise<void>;
 }
 
 const DEFAULT_BASE_URL = 'http://localhost:8080/api/v1';
 
-/** Mock/gerçek geçişi tek ayardır: VITE_API_MODE. Tanımsızsa mock. */
+/**
+ * Varsayılan gerçek API'dir. Mock yalnızca geliştirme sunucusunda (DEV) VITE_API_MODE=mock ile seçilir;
+ * production derlemesinde bu ayar yok sayılır.
+ */
 export function readApiConfig(env: Record<string, string | boolean | undefined>): ApiConfig {
-  const mode = env.VITE_API_MODE === 'real' ? 'real' : 'mock';
+  const mode = env.DEV === true && env.VITE_API_MODE === 'mock' ? 'mock' : 'real';
   const rawBase = typeof env.VITE_API_BASE_URL === 'string' ? env.VITE_API_BASE_URL.trim() : '';
   return { mode, baseUrl: (rawBase || DEFAULT_BASE_URL).replace(/\/+$/, '') };
 }
@@ -51,16 +57,16 @@ function toQuery(params: Record<string, string | number | boolean | undefined>):
 }
 
 export function createHttpClient(baseUrl: string, fetchImpl: typeof fetch = fetch): ApiClient {
-  async function get<T>(path: string): Promise<T> {
+  async function send(path: string, method: 'GET' | 'POST'): Promise<Response> {
     let response: Response;
     try {
-      response = await fetchImpl(`${baseUrl}${path}`, { headers: { Accept: 'application/json' } });
+      response = await fetchImpl(`${baseUrl}${path}`, { method, headers: { Accept: 'application/json' } });
     } catch {
       throw new ApiRequestError({
         status: 0,
         code: 'NETWORK_ERROR',
         message: 'API adresine ulaşılamadı',
-        hint: `Backend çalışıyor mu? Adres: ${baseUrl}`,
+        hint: `Platform çalışıyor mu? Adres: ${baseUrl}`,
       });
     }
 
@@ -81,19 +87,54 @@ export function createHttpClient(baseUrl: string, fetchImpl: typeof fetch = fetc
         hint: 'Yanıt sözleşmedeki hata biçiminde değil',
       });
     }
-    return (await response.json()) as T;
+    return response;
+  }
+
+  async function get<T>(path: string): Promise<T> {
+    return (await (await send(path, 'GET')).json()) as T;
   }
 
   return {
+    mode: 'real',
     getGraph: (params = {}) => get<GraphResponse>(`/graph${toQuery({ ...params })}`),
     getImpact: (params) => get<ImpactResponse>(`/impact${toQuery({ ...params })}`),
     getCriticality: () => get<CriticalityResponse>('/criticality'),
     getIngestStatus: () => get<IngestStatus>('/ingest/status'),
+    refreshIngest: async () => {
+      await send('/ingest/refresh', 'POST');
+    },
   };
 }
 
-export function createApiClient(config: ApiConfig): ApiClient {
-  return config.mode === 'real' ? createHttpClient(config.baseUrl) : createMockClient();
+type MockModule = { createMockClient(): ApiClient };
+
+/** Örnek veri yalnızca mock seçilince ve ilk çağrıda yüklenir. */
+function createLazyMockClient(loadMock: () => Promise<MockModule>): ApiClient {
+  let client: Promise<ApiClient> | null = null;
+  const load = () => (client ??= loadMock().then((m) => m.createMockClient()));
+  return {
+    mode: 'mock',
+    getGraph: (params) => load().then((c) => c.getGraph(params)),
+    getImpact: (params) => load().then((c) => c.getImpact(params)),
+    getCriticality: () => load().then((c) => c.getCriticality()),
+    getIngestStatus: () => load().then((c) => c.getIngestStatus()),
+    refreshIngest: () => load().then((c) => c.refreshIngest()),
+  };
+}
+
+// import.meta.env.DEV production derlemesinde sabit false olur; Rollup bu dalı ve mock.ts'i
+// (docs/api-examples/ verisiyle birlikte) derleme çıktısından tamamen atar.
+const defaultLoadMock: (() => Promise<MockModule>) | null = import.meta.env.DEV ? () => import('./mock') : null;
+
+export interface ApiClientDeps {
+  fetchImpl?: typeof fetch;
+  loadMock?: (() => Promise<MockModule>) | null;
+}
+
+export function createApiClient(config: ApiConfig, deps: ApiClientDeps = {}): ApiClient {
+  const loadMock = deps.loadMock === undefined ? defaultLoadMock : deps.loadMock;
+  if (config.mode === 'mock' && loadMock) return createLazyMockClient(loadMock);
+  return createHttpClient(config.baseUrl, deps.fetchImpl);
 }
 
 export const apiConfig = readApiConfig(import.meta.env);

@@ -1,5 +1,6 @@
 import { AppShell, Badge, Box, Group, Title } from '@mantine/core';
-import { apiConfig } from './api/client';
+import { useApiClient } from './api/ApiClientContext';
+import { IngestStatusIndicator } from './components/IngestStatusIndicator';
 import { SemanticLegend } from './components/SemanticLegend';
 import { ColorSchemeToggle } from './layout/ColorSchemeToggle';
 import { CriticalityArea } from './layout/CriticalityArea';
@@ -7,6 +8,7 @@ import { MapArea } from './layout/MapArea';
 import { SidePanel } from './layout/SidePanel';
 
 export function App() {
+  const { mode } = useApiClient();
   return (
     <AppShell header={{ height: 56 }} padding="md">
       <AppShell.Header>
@@ -15,13 +17,14 @@ export function App() {
             <Title order={1} size="h4">
               Servis Bağımlılık Haritası
             </Title>
-            {apiConfig.mode === 'mock' ? (
+            {mode === 'mock' ? (
               <Badge variant="outline" color="gray" title="Örnek yanıtlar: docs/api-examples/">
                 Mock veri
               </Badge>
             ) : null}
           </Group>
           <Group gap="md" wrap="nowrap">
+            <IngestStatusIndicator />
             <Box visibleFrom="md">
               <SemanticLegend />
             </Box>

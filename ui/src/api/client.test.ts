@@ -1,6 +1,7 @@
 import { describe, expect, it, vi } from 'vitest';
 import errorExample from '../../../docs/api-examples/error.json';
-import { ApiRequestError, createHttpClient, readApiConfig } from './client';
+import { ApiRequestError, createApiClient, createHttpClient, readApiConfig } from './client';
+import type { ApiClient } from './client';
 
 function jsonResponse(body: unknown, status: number): Response {
   return new Response(JSON.stringify(body), {
@@ -10,14 +11,59 @@ function jsonResponse(body: unknown, status: number): Response {
 }
 
 describe('readApiConfig', () => {
-  it('ayar yoksa mock moda ve varsayılan adrese düşer', () => {
-    expect(readApiConfig({})).toEqual({ mode: 'mock', baseUrl: 'http://localhost:8080/api/v1' });
+  it('ayar yoksa gerçek moda ve varsayılan adrese düşer', () => {
+    expect(readApiConfig({})).toEqual({ mode: 'real', baseUrl: 'http://localhost:8080/api/v1' });
   });
 
-  it('VITE_API_MODE=real ile gerçek moda geçer, adres ortam değişkeninden gelir', () => {
-    expect(
-      readApiConfig({ VITE_API_MODE: 'real', VITE_API_BASE_URL: 'http://api.test:9000/api/v1/' }),
-    ).toEqual({ mode: 'real', baseUrl: 'http://api.test:9000/api/v1' });
+  it('adres VITE_API_BASE_URL ortam değişkeninden gelir', () => {
+    expect(readApiConfig({ VITE_API_BASE_URL: 'http://api.test:9000/api/v1/' })).toEqual({
+      mode: 'real',
+      baseUrl: 'http://api.test:9000/api/v1',
+    });
+  });
+
+  it('mock yalnızca geliştirme modunda VITE_API_MODE=mock ile seçilir', () => {
+    expect(readApiConfig({ DEV: true, VITE_API_MODE: 'mock' }).mode).toBe('mock');
+    expect(readApiConfig({ DEV: false, VITE_API_MODE: 'mock' }).mode).toBe('real');
+    expect(readApiConfig({ DEV: true }).mode).toBe('real');
+  });
+});
+
+describe('createApiClient', () => {
+  it('gerçek modda harita ve kritiklik için /graph ve /criticality çağrılır', async () => {
+    const fetchMock = vi.fn().mockImplementation(() => Promise.resolve(jsonResponse([], 200)));
+    const client = createApiClient({ mode: 'real', baseUrl: 'http://api.test/api/v1' }, { fetchImpl: fetchMock });
+
+    await client.getGraph();
+    await client.getCriticality();
+
+    expect(client.mode).toBe('real');
+    expect(fetchMock.mock.calls.map((call) => call[0])).toEqual([
+      'http://api.test/api/v1/graph',
+      'http://api.test/api/v1/criticality',
+    ]);
+  });
+
+  it('mock modda örnek veri tembel yüklenir, fetch çağrılmaz', async () => {
+    const getCriticality = vi.fn().mockResolvedValue([]);
+    const loadMock = vi.fn().mockResolvedValue({
+      createMockClient: () => ({ getCriticality }) as unknown as ApiClient,
+    });
+    const fetchMock = vi.fn();
+    const client = createApiClient({ mode: 'mock', baseUrl: 'x' }, { fetchImpl: fetchMock, loadMock });
+
+    expect(loadMock).not.toHaveBeenCalled();
+    await client.getCriticality();
+
+    expect(client.mode).toBe('mock');
+    expect(loadMock).toHaveBeenCalledTimes(1);
+    expect(getCriticality).toHaveBeenCalledTimes(1);
+    expect(fetchMock).not.toHaveBeenCalled();
+  });
+
+  it('mock yükleyicisi yoksa (production derlemesi) gerçek moda düşer', () => {
+    const client = createApiClient({ mode: 'mock', baseUrl: 'x' }, { fetchImpl: vi.fn(), loadMock: null });
+    expect(client.mode).toBe('real');
   });
 });
 
@@ -55,5 +101,26 @@ describe('createHttpClient', () => {
       'http://api.test/api/v1/graph?view=full&minConfidence=7&includeExternal=false',
       expect.anything(),
     );
+  });
+
+  it('POST /ingest/refresh 202 dönünce çözülür', async () => {
+    const fetchMock = vi.fn().mockResolvedValue(new Response(null, { status: 202 }));
+    const client = createHttpClient('http://api.test/api/v1', fetchMock);
+
+    await expect(client.refreshIngest()).resolves.toBeUndefined();
+    expect(fetchMock).toHaveBeenCalledWith(
+      'http://api.test/api/v1/ingest/refresh',
+      expect.objectContaining({ method: 'POST' }),
+    );
+  });
+
+  it('POST /ingest/refresh 409 dönünce INGEST_RUNNING hatası verir', async () => {
+    const body = { status: 409, code: 'INGEST_RUNNING', message: 'Toplama zaten calisiyor', hint: 'Bekleyin' };
+    const client = createHttpClient('http://api.test/api/v1', vi.fn().mockResolvedValue(jsonResponse(body, 409)));
+
+    const error = (await client.refreshIngest().catch((e: unknown) => e)) as ApiRequestError;
+
+    expect(error).toBeInstanceOf(ApiRequestError);
+    expect(error.apiError.code).toBe('INGEST_RUNNING');
   });
 });
