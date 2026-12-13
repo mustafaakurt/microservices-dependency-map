@@ -5,11 +5,13 @@ import static org.mockito.Mockito.when;
 
 import com.depmap.adapter.RelationMetrics;
 import com.depmap.adapter.catalog.CatalogAdapter;
+import com.depmap.graph.CallEdge;
 import com.depmap.graph.EndpointNode;
 import com.depmap.graph.GraphReader;
 import com.depmap.graph.ServiceNode;
 import com.depmap.graph.TopicLinks;
 import java.nio.file.Path;
+import java.time.Instant;
 import java.util.List;
 import java.util.Map;
 
@@ -20,6 +22,9 @@ import java.util.Map;
 public final class GroundTruthReader {
 
     public static final Path SERVICES_YAML = Path.of("..", "config", "services.yaml");
+
+    /** Sahte CALLS kenarlarının son trace görülme zamanı. */
+    public static final Instant CALLS_LAST_SEEN = Instant.parse("2026-12-13T09:55:00Z");
 
     private GroundTruthReader() {
     }
@@ -38,6 +43,11 @@ public final class GroundTruthReader {
         when(reader.services()).thenReturn(services);
         when(reader.dependencies()).thenReturn(GroundTruthGraph.full());
         when(reader.callVolumes()).thenReturn(Map.of("account", 400L, "customer", 150L));
+        // Servisler arası CALLS kenarlarının metrikleri; transfer → notification yalnızca STATIC (#9), ölçüm yok.
+        when(reader.callEdges()).thenReturn(List.of(
+                new CallEdge("channel-api", "account", new RelationMetrics(100L, 0.01, 50.0), CALLS_LAST_SEEN),
+                new CallEdge("transfer", "account", new RelationMetrics(300L, 0.05, 30.0), CALLS_LAST_SEEN),
+                new CallEdge("transfer", "notification", RelationMetrics.NONE, null)));
         when(reader.incomingCalls(anyString())).thenReturn(List.of());
         when(reader.incomingCalls("account")).thenReturn(List.of(
                 new RelationMetrics(100L, 0.01, 50.0), new RelationMetrics(300L, 0.05, 30.0)));
