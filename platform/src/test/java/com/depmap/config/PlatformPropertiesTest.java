@@ -28,7 +28,7 @@ class PlatformPropertiesTest {
                         "TEMPO_LOOKBACK=1h",
                         "TEMPO_SEARCH_LIMIT=1000",
                         "TEMPO_TIMEOUT=20s",
-                        "STATIC_REPO_ROOT=/repos",
+                        "STATIC_SCAN_ROOTS=/repos/orders,/repos/all",
                         "SERVICES_YAML_PATH=/cfg/services.yaml",
                         "DEPENDENCIES_YAML_PATH=/cfg/dependencies.yaml",
                         "CATALOG_DEFAULT_TIER=3",
@@ -52,7 +52,7 @@ class PlatformPropertiesTest {
                     assertThat(p.tempo().lookback()).isEqualTo(Duration.ofHours(1));
                     assertThat(p.tempo().searchLimit()).isEqualTo(1000);
                     assertThat(p.tempo().timeout()).isEqualTo(Duration.ofSeconds(20));
-                    assertThat(p.staticScan().repoRoot()).isEqualTo(Path.of("/repos"));
+                    assertThat(p.staticScan().roots()).containsExactly(Path.of("/repos/orders"), Path.of("/repos/all"));
                     assertThat(p.catalog().servicesFile()).isEqualTo(Path.of("/cfg/services.yaml"));
                     assertThat(p.catalog().dependenciesFile()).isEqualTo(Path.of("/cfg/dependencies.yaml"));
                     assertThat(p.catalog().defaultTier()).isEqualTo(3);
@@ -77,6 +77,12 @@ class PlatformPropertiesTest {
             assertThat(p.analysis().defaultDepth()).isEqualTo(5);
             assertThat(ctx.getEnvironment().getProperty("spring.neo4j.authentication.password")).isEmpty();
         });
+    }
+
+    @Test
+    void staticScanRootsHaveNoDefault() {
+        // Genellik kuralı: test ortamı yolu varsayılan yapılmaz; compose ve .env.example verir.
+        runner.run(ctx -> assertThat(ctx.getBean(PlatformProperties.class).staticScan().roots()).isEmpty());
     }
 
     @Test

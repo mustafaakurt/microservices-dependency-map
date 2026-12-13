@@ -27,6 +27,7 @@
         <!-- 2025.0.x treni Boot 3.5 ile uyumludur; 2025.1 Boot 4 ister. -->
         <spring-cloud.version>2025.0.3</spring-cloud.version>
         <jgrapht.version>1.5.2</jgrapht.version>
+        <javaparser.version>3.28.2</javaparser.version>
     </properties>
 
     <dependencyManagement>
@@ -43,6 +44,12 @@
                 <groupId>org.jgrapht</groupId>
                 <artifactId>jgrapht-core</artifactId>
                 <version>${jgrapht.version}</version>
+            </dependency>
+            <!-- StaticAdapter: Java kaynağını metin araması yerine sözdizimi ağacı olarak okur. -->
+            <dependency>
+                <groupId>com.github.javaparser</groupId>
+                <artifactId>javaparser-core</artifactId>
+                <version>${javaparser.version}</version>
             </dependency>
         </dependencies>
     </dependencyManagement>
