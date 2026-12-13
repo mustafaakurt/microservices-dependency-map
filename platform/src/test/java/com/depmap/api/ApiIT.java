@@ -10,6 +10,8 @@ import com.depmap.adapter.Source;
 import com.depmap.adapter.catalog.CatalogAdapter;
 import com.depmap.adapter.catalog.ServiceInfo;
 import com.depmap.adapter.manual.ManualAdapter;
+import com.depmap.adapter.staticscan.ServiceScanner;
+import com.depmap.adapter.staticscan.StaticAdapter;
 import com.depmap.adapter.trace.TempoClient;
 import com.depmap.adapter.trace.TraceAdapter;
 import com.depmap.graph.GraphReader;
@@ -19,6 +21,7 @@ import com.depmap.merge.MergeEngine;
 import com.depmap.merge.MergeResult;
 import com.depmap.testsupport.GroundTruth;
 import com.depmap.testsupport.JsonShape;
+import com.depmap.testsupport.TestbedServices;
 import com.fasterxml.jackson.core.util.DefaultIndenter;
 import com.fasterxml.jackson.core.util.DefaultPrettyPrinter;
 import com.fasterxml.jackson.core.util.Separators;
@@ -40,7 +43,9 @@ import java.time.Duration;
 import java.time.Instant;
 import java.time.ZoneOffset;
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.UUID;
 import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.BeforeEach;
@@ -89,6 +94,7 @@ class ApiIT {
         registry.add("DEPENDENCIES_YAML_PATH", () -> CONFIG.resolve("dependencies.yaml").toString());
         registry.add("INGEST_ENABLED", () -> "false");
         registry.add("TEMPO_URL", ApiIT::fakeTempoUrl);
+        registry.add("STATIC_SCAN_ROOTS", TestbedServices::scanRootsProperty);
     }
 
     // Kayıtlı test ortamı yanıtlarını (tempo/load) veren sahte Tempo; istek üzerine toplama turu gerçek
@@ -219,6 +225,43 @@ class ApiIT {
         assertThat(hidden.get("lastSeen").isNull()).isTrue();
     }
 
+    /**
+     * STATIC kaynağı #1-#13'e eklenince güven 8'den 9'a çıkar ama sınıf zaten KESIN'di; E, F ve B yalnızca
+     * kesin/potansiyel ayrımına baktığı için risk skorları değişmez. Beklenen skorlar C6 öncesi
+     * docs/api-examples/criticality.json'daki değerlerdir.
+     */
+    @Test
+    void staticSourceRaisesConfidenceButKeepsRiskScores() throws Exception {
+        writeWeekTwoMeasurement();
+
+        assertThat(writer.counts().edges()).isEqualTo(groundTruthEdgeCount());
+        assertThat(writer.counts().dependsOn()).isEqualTo(groundTruthDependsOnCount());
+        JsonNode edges = json("/api/v1/graph").get("edges");
+        for (JsonNode edge : edges) {
+            List<String> sources = new ArrayList<>();
+            edge.get("sources").forEach(n -> sources.add(n.asText()));
+            if (sources.contains("TRACE")) {
+                assertThat(sources).as(edge.get("id").asText()).containsExactlyInAnyOrder("TRACE", "STATIC");
+                assertThat(edge.get("confidence").asInt()).as(edge.get("id").asText()).isEqualTo(9);
+            }
+        }
+        Map<String, Double> scores = new HashMap<>();
+        json("/api/v1/criticality").forEach(r -> scores.put(r.get("service").asText(), r.get("riskScore").asDouble()));
+        assertThat(scores).containsEntry("account", 71.3).containsEntry("customer", 63.6)
+                .containsEntry("transfer", 62.6);
+    }
+
+    /** Ground truth'taki ilişki sayısı (CALLS, PUBLISHES, CONSUMES). */
+    private static long groundTruthEdgeCount() {
+        return GroundTruth.relations().size();
+    }
+
+    /** Her CALLS bir DEPENDS_ON; her CONSUMES, topic'in tek üreticisine bir DEPENDS_ON. */
+    private static long groundTruthDependsOnCount() {
+        return GroundTruth.relations().stream()
+                .filter(r -> r.type() == RelationType.CALLS || r.type() == RelationType.CONSUMES).count();
+    }
+
     @Test
     void minConfidenceHidesPotentialEdge() throws Exception {
         writeWeekTwoMeasurement();
@@ -333,6 +376,9 @@ class ApiIT {
         assertThat(done.get("graphReady").asBoolean()).isTrue();
         assertThat(done.get("sources").get("TRACE").asText()).isEqualTo("OK");
         assertThat(done.get("sources").get("MANUAL").asText()).isEqualTo("OK");
+        assertThat(done.get("sources").get("STATIC").asText()).isEqualTo("OK");
+        assertThat(done.get("counts").get("edges").asLong()).isEqualTo(groundTruthEdgeCount());
+        assertThat(done.get("counts").get("dependsOn").asLong()).isEqualTo(groundTruthDependsOnCount());
         assertThat(done.get("counts").get("services").asLong()).isPositive();
         assertThat(Instant.parse(done.get("lastRunAt").asText())).isNotNull();
         ObjectNode stable = done.deepCopy();
@@ -403,11 +449,10 @@ class ApiIT {
                 trace(RelationType.PUBLISHES, "transfer", NodeRef.topic("kafka:transfer.completed"), 248),
                 trace(RelationType.CONSUMES, "ledger", NodeRef.topic("kafka:transfer.completed"), 246),
                 trace(RelationType.PUBLISHES, "ledger", NodeRef.topic("kafka:ledger.posted"), 246),
-                trace(RelationType.CONSUMES, "notification", NodeRef.topic("kafka:ledger.posted"), 247),
-                // C6 (#21) bitene kadar ground-truth #9'dan; ölçüm değil. StaticAdapter'ın üreteceği kayıtla aynı
-                // biçimde ham STATIC kaydıdır; güveni MergeEngine (ConfidenceScorer) hesaplar.
-                new RawRelation(RelationType.CALLS, NodeRef.service("transfer"), NodeRef.service("notification"),
-                        Source.STATIC, NOW, RelationMetrics.NONE)));
+                trace(RelationType.CONSUMES, "notification", NodeRef.topic("kafka:ledger.posted"), 247)));
+        // STATIC kayıtları elle yazılmaz: gerçek StaticAdapter test ortamının servis klasörlerini tarar (#9 dahil).
+        records.addAll(new StaticAdapter(TestbedServices.roots(), new ServiceScanner(ServiceScanner.defaultDetectors()),
+                Clock.fixed(NOW, ZoneOffset.UTC)).collect());
         write(records, extraServices);
     }
 

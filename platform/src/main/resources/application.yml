@@ -43,7 +43,9 @@ depmap:
     # Tempo'ya giden her istek (arama ve tek trace okuma) için bağlantı ve okuma zaman aşımı.
     timeout: ${TEMPO_TIMEOUT:10s}
   static-scan:
-    repo-root: ${STATIC_REPO_ROOT:testbed}
+    # Virgülle ayrılmış servis kökleri; her yol tek bir servis ya da servis klasörlerini içeren bir üst
+    # klasördür. Varsayılanı yok: boşsa STATIC kaynağı devre dışı kalır ve uyarı verilir.
+    roots: ${STATIC_SCAN_ROOTS:}
   catalog:
     # Göreli yollar repo kökünden çalıştırmaya göredir; konteynerde mutlak yol verilir.
     services-file: ${SERVICES_YAML_PATH:config/services.yaml}

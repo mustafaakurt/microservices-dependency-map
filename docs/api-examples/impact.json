@@ -17,7 +17,7 @@
     {
       "service": "channel-api",
       "distance": 1,
-      "strength": 8,
+      "strength": 9,
       "class": "KESIN",
       "path": [
         "channel-api",
@@ -31,7 +31,7 @@
     {
       "service": "customer",
       "distance": 1,
-      "strength": 8,
+      "strength": 9,
       "class": "KESIN",
       "path": [
         "customer",
@@ -45,7 +45,7 @@
     {
       "service": "transfer",
       "distance": 1,
-      "strength": 8,
+      "strength": 9,
       "class": "KESIN",
       "path": [
         "transfer",
@@ -59,7 +59,7 @@
     {
       "service": "fraud",
       "distance": 2,
-      "strength": 8,
+      "strength": 9,
       "class": "KESIN",
       "path": [
         "fraud",
@@ -74,7 +74,7 @@
     {
       "service": "ledger",
       "distance": 2,
-      "strength": 8,
+      "strength": 9,
       "class": "KESIN",
       "path": [
         "ledger",
@@ -89,7 +89,7 @@
     {
       "service": "notification",
       "distance": 3,
-      "strength": 8,
+      "strength": 9,
       "class": "KESIN",
       "path": [
         "notification",
@@ -185,5 +185,5 @@
     }
   ],
   "warnings": [ ],
-  "generatedAt": "2026-12-13T13:45:08Z"
+  "generatedAt": "2026-12-13T15:24:16Z"
 }

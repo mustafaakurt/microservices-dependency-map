@@ -60,7 +60,7 @@ class IngestApiTest {
     @Test
     void statusAfterRoundMatchesContractExample() throws Exception {
         when(ingest.status()).thenReturn(afterRound(Map.of(Source.TRACE, SourceState.OK,
-                Source.MANUAL, SourceState.OK), List.of()));
+                Source.STATIC, SourceState.OK, Source.MANUAL, SourceState.OK), List.of()));
 
         JsonShape.assertSameShape(statusJson(), "ingest-status.json");
     }

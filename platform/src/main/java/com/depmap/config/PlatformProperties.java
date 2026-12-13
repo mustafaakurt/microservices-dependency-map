@@ -2,6 +2,7 @@ package com.depmap.config;
 
 import java.nio.file.Path;
 import java.time.Duration;
+import java.util.List;
 import java.util.Objects;
 
 import org.springframework.boot.context.properties.ConfigurationProperties;
@@ -85,10 +86,13 @@ public record PlatformProperties(
         }
     }
 
-    /** StaticAdapter: taranacak repo kökü. */
-    public record StaticScan(Path repoRoot) {
+    /**
+     * StaticAdapter: taranacak servis kökleri. Her yol tek bir servis ya da servis klasörlerini içeren bir
+     * üst klasördür. Boş liste geçerlidir: kaynak devre dışı kalır ve uyarı verilir.
+     */
+    public record StaticScan(List<Path> roots) {
         public StaticScan {
-            Objects.requireNonNull(repoRoot, "depmap.static-scan.repo-root (STATIC_REPO_ROOT)");
+            roots = roots == null ? List.of() : List.copyOf(roots);
         }
     }
 

@@ -11,10 +11,11 @@
     {
       "service": "customer",
       "type": "CALLS",
-      "confidence": 8,
+      "confidence": 9,
       "class": "KESIN",
       "sources": [
-        "TRACE"
+        "TRACE",
+        "STATIC"
       ],
       "via": [ ]
     }
@@ -23,35 +24,54 @@
     {
       "service": "channel-api",
       "type": "CALLS",
-      "confidence": 8,
+      "confidence": 9,
       "class": "KESIN",
       "sources": [
-        "TRACE"
+        "TRACE",
+        "STATIC"
       ],
       "via": [ ]
     },
     {
       "service": "customer",
       "type": "CALLS",
-      "confidence": 8,
+      "confidence": 9,
       "class": "KESIN",
       "sources": [
-        "TRACE"
+        "TRACE",
+        "STATIC"
       ],
       "via": [ ]
     },
     {
       "service": "transfer",
       "type": "CALLS",
-      "confidence": 8,
+      "confidence": 9,
       "class": "KESIN",
       "sources": [
-        "TRACE"
+        "TRACE",
+        "STATIC"
       ],
       "via": [ ]
     }
   ],
-  "endpoints": [ ],
+  "endpoints": [
+    {
+      "method": "GET",
+      "path": "/accounts/summary",
+      "callers": [
+        "customer"
+      ]
+    },
+    {
+      "method": "GET",
+      "path": "/accounts/{id}/balance",
+      "callers": [
+        "channel-api",
+        "transfer"
+      ]
+    }
+  ],
   "topics": {
     "publishes": [ ],
     "consumes": [ ]
