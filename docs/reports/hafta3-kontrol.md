@@ -180,16 +180,18 @@ Bu sıfırlama adımları bu oturumda **denenmedi**. Ortam kapatılırken volume
 
 ## Bulgular ve takip
 
-| # | Bulgu | Takip |
-| --- | --- | --- |
-| 1 | Her iki turda da TraceAdapter logu "Tempo araması limite dayandı (500 trace, TEMPO_SEARCH_LIMIT=500)" uyarısını yazdı. İlişkiler 15 dakikalık pencerenin bir örneğinden çıkıyor; nadir yollar kaçabilir ve `callCount` gerçek hacmi göstermez. S3'teki tek trace bu oturumda yakalandı. Uyarı `/ingest/status` içindeki `warnings` dizisine yansımıyor (dizi boş). | Yeni issue: uyarının API'ye taşınması ve demo için limit/pencere ayarı |
-| 2 | `lastRunAt` turun bitiş değil, başlangıç zamanı (ilk tur: platform 22:11:30'da açıldı, 15 sn gecikme, `lastRunAt` 22:11:45, süre 20,7 sn). Arayüzdeki "Son tur" saati de başlangıcı gösteriyor. Sözleşmedeki anlamla karşılaştırılmalı. | E3 notu / REST API Sözleşmesi kontrolü |
-| 3 | Haritada transfer, notification ve ledger neredeyse aynı doğru üzerinde. `transfer.completed` ve `ledger.posted` etiketleri üst üste biniyor. S3 öncesi potansiyel `transfer → notification` kenarı (güven 3, ince) bu çakışma yüzünden ekran görüntüsünde ayırt edilemiyor. | Harita cilası (F issue'su) |
-| 4 | Arayüzde servis seçimi, yan panel ve kritiklik tablosu henüz bağlı değil: haritada düğüme tıklamak paneli doldurmuyor, tablo alanı "8 servis sıralandı. Tablo bu alanda gösterilecek." yazıyor. Bu yüzden etki boyamasının ekran görüntüsü alınamadı. Bu bileşenler sonraki F issue'larının kapsamında. | Sonraki F issue'ları |
-| 5 | Boş fiziksel bellek, platform başlamadan önce 0,9 GB, tüm bileşenler açıkken 1,01 GB. Kapanma olmadı ama pay dar. Tempo, oturum boyunca 790 MiB'tan 1,33 GiB'a çıktı. | G4 demo makinesi hazırlığı |
-| 6 | S3 sonrası customer (62,8) ile transfer (62,7) arasında 0,1 puan var. Çağrı hacmindeki küçük oynamalar 2. ve 3. sırayı yer değiştirebilir. | Bilgi; demo anlatımında belirtilmeli |
-| 7 | `notification` çağrısının p95'i 1717,6 ms (tek örnek). notification ilk kez çağrıldığı için soğuk başlangıçtan gelmesi muhtemel; ölçülmedi. | Bilgi |
-| 8 | `high-amount-transfer` çalıştırılınca compose "a network with name depmap-testbed exists but was not created for project depmap-load" uyarısını veriyor. Transfer etkilenmedi. | B notu (kozmetik) |
+| # | Bulgu | Takip | Sahip |
+| --- | --- | --- | --- |
+| 1 | Her iki turda da TraceAdapter logu "Tempo araması limite dayandı (500 trace, TEMPO_SEARCH_LIMIT=500)" uyarısını yazdı. İlişkiler 15 dakikalık pencerenin bir örneğinden çıkıyor; nadir yollar kaçabilir ve `callCount` gerçek hacmi göstermez. S3'teki tek trace bu oturumda yakalandı. Uyarı `/ingest/status` içindeki `warnings` dizisine yansımıyor (dizi boş). | Yeni issue: uyarının API'ye taşınması ve demo için limit/pencere ayarı | C8 (#94) |
+| 2 | `lastRunAt` turun bitiş değil, başlangıç zamanı (ilk tur: platform 22:11:30'da açıldı, 15 sn gecikme, `lastRunAt` 22:11:45, süre 20,7 sn). Arayüzdeki "Son tur" saati de başlangıcı gösteriyor. Sözleşmedeki anlamla karşılaştırılmalı. | E3 notu / REST API Sözleşmesi kontrolü | F3 (#26) |
+| 3 | Haritada transfer, notification ve ledger neredeyse aynı doğru üzerinde. `transfer.completed` ve `ledger.posted` etiketleri üst üste biniyor. S3 öncesi potansiyel `transfer → notification` kenarı (güven 3, ince) bu çakışma yüzünden ekran görüntüsünde ayırt edilemiyor. | Harita cilası (F issue'su) | F3 (#26) |
+| 4 | Arayüzde servis seçimi, yan panel ve kritiklik tablosu henüz bağlı değil: haritada düğüme tıklamak paneli doldurmuyor, tablo alanı "8 servis sıralandı. Tablo bu alanda gösterilecek." yazıyor. Bu yüzden etki boyamasının ekran görüntüsü alınamadı. Bu bileşenler sonraki F issue'larının kapsamında. | Sonraki F issue'ları | F3 (#26) panel, F4 (#27) tablo |
+| 5 | Boş fiziksel bellek, platform başlamadan önce 0,9 GB, tüm bileşenler açıkken 1,01 GB. Kapanma olmadı ama pay dar. Tempo, oturum boyunca 790 MiB'tan 1,33 GiB'a çıktı. | G4 demo makinesi hazırlığı | G4 (#33) |
+| 6 | S3 sonrası customer (62,8) ile transfer (62,7) arasında 0,1 puan var. Çağrı hacmindeki küçük oynamalar 2. ve 3. sırayı yer değiştirebilir. | Bilgi; demo anlatımında belirtilmeli | G4 (#33) |
+| 7 | `notification` çağrısının p95'i 1717,6 ms (tek örnek). notification ilk kez çağrıldığı için soğuk başlangıçtan gelmesi muhtemel; ölçülmedi. | Bilgi | G2 (#31) |
+| 8 | `high-amount-transfer` çalıştırılınca compose "a network with name depmap-testbed exists but was not created for project depmap-load" uyarısını veriyor. Transfer etkilenmedi. | B notu (kozmetik) | G4 (#33) |
+
+Her maddeye ilgili issue'da "Danışman notu (Hafta 3 kontrolü)" yorumu eklendi. Graf sıfırlamanın denenmesi de G4 (#33) notunda.
 
 ## Kapanış
 
