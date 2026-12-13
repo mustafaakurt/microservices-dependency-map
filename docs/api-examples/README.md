@@ -14,21 +14,29 @@ REST API Sözleşmesi'nin (doküman 5) örnek yanıtlarıdır. Arayüz mock modd
 | `config.json` | `GET /api/v1/config` |
 | `ingest-status.json` | `GET /api/v1/ingest/status` (istek üzerine başlatılan ilk turdan sonra) |
 | `ingest-status-initial.json` | `GET /api/v1/ingest/status` (uygulama kalktığında, ilk turdan önce) |
-| `error.json` | Hata biçimi (404 `SERVICE_NOT_FOUND`) |
+| `error.json` | `GET /api/v1/impact?service=acount`: 404 `SERVICE_NOT_FOUND` |
+| `error-invalid-parameter.json` | `GET /api/v1/impact?service=account&depth=99`: 400 `INVALID_PARAMETER` |
+| `error-graph-not-ready.json` | Boş grafta `GET /api/v1/impact?service=account`: 503 `GRAPH_NOT_READY` |
+
+Gerçek durumu gösteren OpenAPI çıktısı uygulamadan alınır: `/v3/api-docs` (JSON) ve `/swagger-ui.html` (tarayıcıda deneme).
 
 ## Değerler nereden geliyor
 
-**Gerçek uç yanıtları (E1, E2, E3).** `error.json` ve iki `ingest-status` dosyası dışındaki tüm dosyalar elle yazılmadı. Bunlar gerçek uçların (`MergeEngine`, `GraphWriter`, Neo4j, `GraphReader`, analiz çekirdeği) cevabıdır. Girdi, D3 testleriyle aynı veridir: `docs/reports/hafta2-kontrol.md`, "DEPENDS_ON kenarları ve ground truth" tablosunun tur 1 ölçümü. Bu tabloda kenar başına TRACE `callCount` var, MANUAL kenarlar ise `config/dependencies.yaml`'dan geliyor. STATIC kayıtları gerçek `StaticAdapter`'ın test ortamının yedi servis klasörünü taramasından gelir (C6). Rapor `errorRate` ve `p95` ölçmediği için bu alanlar `null`'dır. Ölçümde endpoint verisi yoktur; `service-detail.json`'daki `endpoints` STATIC taramanın bulduğu çağrılardır (Feign `CALLS_ENDPOINT` ve account'un `EXPOSES` kayıtları). Güven ve sınıflar gerçek kurallarla hesaplandı: TRACE 7 + sıklık bonusu = 8, raporla aynı; STATIC de doğruladığı için +1 = 9 (Analiz Kuralları bölüm 2). Sınıflar değişmediğinden (zaten `KESIN`) risk skorları da değişmez. Değişmemesi gerekenler ground-truth'tan gelir: 8 servis ve 12 `DEPENDS_ON` kenarı, account için 6 kesin etki ve mesafeleri, ekipler, iki döngü, SPOF ve döngü işaretleri. Örneğin `account` risk skoru 71,3'tür.
+**Gerçek uç yanıtları (E1, E2, E3, E4).** Hiçbir dosya elle yazılmadı. `ingest-status` ve `error` dosyaları dışındakiler gerçek uçların (`MergeEngine`, `GraphWriter`, Neo4j, `GraphReader`, analiz çekirdeği) cevabıdır. Girdi, D3 testleriyle aynı veridir: `docs/reports/hafta2-kontrol.md`, "DEPENDS_ON kenarları ve ground truth" tablosunun tur 1 ölçümü. Bu tabloda kenar başına TRACE `callCount` var, MANUAL kenarlar ise `config/dependencies.yaml`'dan geliyor. STATIC kayıtları gerçek `StaticAdapter`'ın test ortamının yedi servis klasörünü taramasından gelir (C6). Rapor `errorRate` ve `p95` ölçmediği için bu alanlar `null`'dır. Ölçümde endpoint verisi yoktur; `service-detail.json`'daki `endpoints` STATIC taramanın bulduğu çağrılardır (Feign `CALLS_ENDPOINT` ve account'un `EXPOSES` kayıtları). Güven ve sınıflar gerçek kurallarla hesaplandı: TRACE 7 + sıklık bonusu = 8, raporla aynı; STATIC de doğruladığı için +1 = 9 (Analiz Kuralları bölüm 2). Sınıflar değişmediğinden (zaten `KESIN`) risk skorları da değişmez. Değişmemesi gerekenler ground-truth'tan gelir: 8 servis ve 12 `DEPENDS_ON` kenarı, account için 6 kesin etki ve mesafeleri, ekipler, iki döngü, SPOF ve döngü işaretleri. Örneğin `account` risk skoru 71,3'tür.
 
 **#9 yalnızca STATIC'tir.** `transfer -> notification` (#9) trace'te görünmez; kenarı gerçek StaticAdapter transfer'deki Feign istemcisinden bulur. Güveni (3, `POTANSIYEL`) `ConfidenceScorer` hesaplar. E2'de elle eklenen ham kayıt C6'da kaldırıldı.
 
+**Hata yanıtları (E4).** Üç `error` dosyası da `ApiIT`'in gerçek uçlara yaptığı çağrının cevabıdır. 503 boş grafta, 404 ve 400 ise hafta 2 ölçümüyle kurulan grafta alınır. Tüm hatalar aynı dört alanı taşır: `status`, `code`, `message`, `hint` (sözleşme bölüm 1).
+
+**Zamanlar (E4).** Tüm zaman alanları (`lastSeen`, `generatedAt`, `lastRunAt`) saniye hassasiyetinde ISO 8601 UTC yazılır, örn. `2026-12-03T20:10:00Z`. Kırpma tek yerde yapılır: `InstantJsonSerializer`.
+
 **Toplama durumu (E3).** `ingest-status-initial.json` uygulama kalktığındaki, `ingest-status.json` `POST /ingest/refresh` ile başlatılan gerçek turun ardından gelen cevaptır. Bu turda `IngestService` gerçek adapter'larla çalışır: TRACE kayıtlı Tempo yanıtlarını (`platform/src/test/resources/tempo/load`) test içindeki sahte bir Tempo'dan okur, MANUAL `config/` YAML'larını, STATIC ise `STATIC_SCAN_ROOTS` ile verilen yedi testbed servis klasörünü okur. Sayılar ground truth'la aynıdır: 14 kenar ve 12 `DEPENDS_ON`. `lastRunAt` ve `lastRunDurationMs` zamana bağlıdır, `ApiIT` bunları karşılaştırmaz. `IngestApiTest` alan adlarını ve tiplerini iki dosyayla karşılaştırır.
 
-Dosyaları `platform` dizininde `mvn verify -Dit.test=ApiIT -Ddepmap.examples.write=true` yeniden üretir. Bayrak verilmezse `ApiIT`, dosyaların uç cevabıyla aynı olduğunu doğrular (`generatedAt` hariç). Web katmanı sözleşme testleri (`ImpactApiTest`, `ServiceApiTest`, `GraphApiTest`, `CriticalityApiTest`, `CycleApiTest`, `TeamApiTest`, `ConfigApiTest`) bu dosyalarla alan adlarını ve JSON tiplerini karşılaştırır. Aynı veriden üretildikleri için bir servisin skoru `impact`, `graph`, `services` ve `criticality` dosyalarında aynıdır; `ui/src/api/examples.test.ts` bunu doğrular.
+Dosyaları `platform` dizininde `mvn verify -Dit.test=ApiIT -Ddepmap.examples.write=true` yeniden üretir. Bayrak verilmezse `ApiIT`, dosyaların uç cevabıyla aynı olduğunu doğrular (`generatedAt` hariç). Hata dosyaları dahil hepsi bu bayrakla yeniden üretilir. Web katmanı sözleşme testleri (`ImpactApiTest`, `ServiceApiTest`, `GraphApiTest`, `CriticalityApiTest`, `CycleApiTest`, `TeamApiTest`, `ConfigApiTest`) bu dosyalarla alan adlarını ve JSON tiplerini karşılaştırır. Aynı veriden üretildikleri için bir servisin skoru `impact`, `graph`, `services` ve `criticality` dosyalarında aynıdır; `ui/src/api/examples.test.ts` bunu doğrular.
 
 **Yuvarlama.** Skor ve puanlar 1, ham değerler (faktör ham değerleri ve `betweenness`) 3 ondalıkla gösterilir (Analiz Kuralları bölüm 5).
 
-**Ölçüme bağlı değerler.** `callCount`, `callVolume`, `betweenness`, `lastSeen` ve risk skorları yukarıdaki tek ölçümden gelir; canlı ortamda farklı çıkar. `error.json` sözleşmedeki örneğin aynısıdır.
+**Ölçüme bağlı değerler.** `callCount`, `callVolume`, `betweenness`, `lastSeen` ve risk skorları yukarıdaki tek ölçümden gelir; canlı ortamda farklı çıkar.
 
 ## Sözleşmede açık olan ve burada varsayılan biçimler
 

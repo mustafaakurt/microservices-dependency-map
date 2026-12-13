@@ -79,6 +79,8 @@ class ApiIT {
     private static final Instant NOW = Instant.parse("2026-12-07T19:20:00Z");
     private static final Path CONFIG = Path.of("..", "config").toAbsolutePath().normalize();
     private static final ObjectMapper MAPPER = new ObjectMapper();
+    // Sözleşme bölüm 1: ISO 8601 UTC, saniye hassasiyeti (örn. 2026-12-03T20:10:00Z).
+    private static final String SECONDS_UTC = "\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}Z";
     // İki boşluk girinti, LF ve "alan": değer biçimi; dosyalar elle okunabilsin.
     private static final ObjectWriter PRETTY = MAPPER.writer(new DefaultPrettyPrinter()
             .withObjectIndenter(new DefaultIndenter("  ", "\n"))
@@ -381,6 +383,15 @@ class ApiIT {
         assertThat(done.get("counts").get("dependsOn").asLong()).isEqualTo(groundTruthDependsOnCount());
         assertThat(done.get("counts").get("services").asLong()).isPositive();
         assertThat(Instant.parse(done.get("lastRunAt").asText())).isNotNull();
+        assertThat(done.get("lastRunAt").asText()).matches(SECONDS_UTC);
+        // Kayıtlı Tempo yanıtlarındaki span zamanları nanosaniyelidir; API saniyeye kırpar (E4).
+        List<String> lastSeen = new ArrayList<>();
+        json("/api/v1/graph").get("edges").forEach(e -> {
+            if (!e.get("lastSeen").isNull()) {
+                lastSeen.add(e.get("lastSeen").asText());
+            }
+        });
+        assertThat(lastSeen).isNotEmpty().allMatch(t -> t.matches(SECONDS_UTC));
         ObjectNode stable = done.deepCopy();
         stable.remove(List.of("lastRunAt", "lastRunDurationMs"));
         if (write) {
@@ -409,6 +420,29 @@ class ApiIT {
         } else {
             assertThat(actual).as(file).isEqualTo(JsonShape.example(file));
         }
+    }
+
+    /**
+     * Hata örnekleri de gerçek cevaptır (sözleşme bölüm 1 ve 6): boş grafta 503, hafta 2 ölçümünde bilinmeyen
+     * servis 404 ve aralık dışı derinlik 400. Aynı bayrakla yeniden üretilir.
+     */
+    @Test
+    void errorExamplesAreRealResponses() throws Exception {
+        boolean write = Boolean.getBoolean("depmap.examples.write");
+
+        writeOrCompare(write, "error-graph-not-ready.json",
+                error("/api/v1/impact?service=account", HttpStatus.SERVICE_UNAVAILABLE));
+
+        writeWeekTwoMeasurement();
+        writeOrCompare(write, "error.json", error("/api/v1/impact?service=acount", HttpStatus.NOT_FOUND));
+        writeOrCompare(write, "error-invalid-parameter.json",
+                error("/api/v1/impact?service=account&depth=99", HttpStatus.BAD_REQUEST));
+    }
+
+    private JsonNode error(String path, HttpStatus expected) throws IOException {
+        ResponseEntity<String> response = http.getForEntity(path, String.class);
+        assertThat(response.getStatusCode()).as(path).isEqualTo(expected);
+        return MAPPER.readTree(response.getBody());
     }
 
     @Test
