@@ -23,8 +23,8 @@
     "domain": "Hesaplar",
     "tier": 1,
     "external": true,
-    "riskScore": 37.1,
-    "riskLevel": "DUSUK"
+    "riskScore": 42.1,
+    "riskLevel": "ORTA"
   },
   {
     "name": "customer",
@@ -50,7 +50,7 @@
     "domain": "Hesaplar",
     "tier": 2,
     "external": false,
-    "riskScore": 32.9,
+    "riskScore": 37.9,
     "riskLevel": "DUSUK"
   },
   {
@@ -59,7 +59,7 @@
     "domain": "İletişim",
     "tier": 3,
     "external": false,
-    "riskScore": 7.5,
+    "riskScore": 15.0,
     "riskLevel": "DUSUK"
   },
   {

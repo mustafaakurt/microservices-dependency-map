@@ -5,6 +5,7 @@ import com.depmap.adapter.RelationType;
 import com.depmap.adapter.Source;
 import com.depmap.merge.DerivedDependency;
 import com.depmap.merge.EdgeClass;
+import java.time.ZonedDateTime;
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.EnumSet;
@@ -49,6 +50,14 @@ public class GraphReader {
             MATCH (s:Service)
             OPTIONAL MATCH (:Service)-[c:CALLS]->(s)
             RETURN s.name AS service, coalesce(sum(c.callCount), 0) AS volume
+            """;
+
+    // Harita kenarının metrikleri (API sözleşmesi bölüm 3): servisten servise CALLS kenarı. lastSeen trace'in
+    // son görülme anıdır; trace'siz kenarda null, böylece metrik alanlarıyla birlikte "ölçülmedi" der.
+    private static final String CALL_EDGES = """
+            MATCH (a:Service)-[c:CALLS]->(b:Service)
+            RETURN a.name AS from, b.name AS to, c.callCount AS callCount, c.errorRate AS errorRate,
+                   c.p95Ms AS p95Ms, c.traceLastSeen AS lastSeen
             """;
 
     // Aynı kural: yalnızca servisten servise CALLS; Kafka ve CALLS_ENDPOINT hariç.
@@ -104,6 +113,16 @@ public class GraphReader {
                     .forEach(r -> volumes.put((String) r.get("service"), ((Number) r.get("volume")).longValue()));
             return volumes;
         });
+    }
+
+    /** Servisten servise tüm CALLS kenarları ve trace metrikleri. */
+    public List<CallEdge> callEdges() {
+        return read(() -> client.query(CALL_EDGES).fetch().all().stream()
+                .map(r -> new CallEdge((String) r.get("from"), (String) r.get("to"),
+                        new RelationMetrics(toLong(r.get("callCount")), toDouble(r.get("errorRate")),
+                                toDouble(r.get("p95Ms"))),
+                        r.get("lastSeen") == null ? null : ((ZonedDateTime) r.get("lastSeen")).toInstant()))
+                .toList());
     }
 
     /** Servise başka servislerden gelen CALLS kenarlarının metrikleri; trace'siz kenarda alanlar null. */

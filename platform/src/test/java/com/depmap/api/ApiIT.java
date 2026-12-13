@@ -148,8 +148,92 @@ class ApiIT {
                 .containsEntry("core-banking", 0L);
     }
 
+    @Test
+    void graphEdgesPointFromDependentToDependencyWithCallsMetrics() throws Exception {
+        writeWeekTwoMeasurement();
+
+        JsonNode body = json("/api/v1/graph");
+
+        assertThat(body.get("nodes")).hasSize(8);
+        assertThat(body.get("edges")).hasSize(12);
+        JsonNode calls = ImpactApiTest.find(body.get("edges"), "id", "channel-api->account");
+        assertThat(calls.get("source").asText()).isEqualTo("channel-api");
+        assertThat(calls.get("target").asText()).isEqualTo("account");
+        assertThat(calls.get("callCount").asLong()).isEqualTo(122);
+        assertThat(calls.get("lastSeen").asText()).isEqualTo("2026-12-07T19:20:00Z");
+        JsonNode kafka = ImpactApiTest.find(body.get("edges"), "id", "ledger->transfer");
+        assertThat(kafka.get("type").asText()).isEqualTo("CONSUMES");
+        assertThat(kafka.get("via")).extracting(JsonNode::asText).containsExactly("kafka:transfer.completed");
+        for (String field : List.of("callCount", "errorRate", "p95Ms", "lastSeen")) {
+            assertThat(kafka.get(field).isNull()).as(field).isTrue();
+        }
+        JsonNode hidden = ImpactApiTest.find(body.get("edges"), "id", "transfer->notification");
+        assertThat(hidden.get("sources")).extracting(JsonNode::asText).containsExactly("STATIC");
+        assertThat(hidden.get("confidence").asInt()).isEqualTo(3);
+        assertThat(hidden.get("class").asText()).isEqualTo("POTANSIYEL");
+        assertThat(hidden.get("callCount").isNull()).isTrue();
+        assertThat(hidden.get("lastSeen").isNull()).isTrue();
+    }
+
+    @Test
+    void minConfidenceHidesPotentialEdge() throws Exception {
+        writeWeekTwoMeasurement();
+
+        JsonNode edges = json("/api/v1/graph?minConfidence=7").get("edges");
+
+        assertThat(edges).hasSize(11);
+        assertThat(edges).noneSatisfy(e -> assertThat(e.get("id").asText()).isEqualTo("transfer->notification"));
+    }
+
+    @Test
+    void criticalityIsSortedDescendingWithAccountFirst() throws Exception {
+        writeWeekTwoMeasurement();
+
+        JsonNode rows = json("/api/v1/criticality");
+
+        assertThat(rows).hasSize(8);
+        assertThat(rows.get(0).get("service").asText()).isEqualTo("account");
+        for (int i = 1; i < rows.size(); i++) {
+            assertThat(rows.get(i).get("riskScore").asDouble())
+                    .isLessThanOrEqualTo(rows.get(i - 1).get("riskScore").asDouble());
+        }
+        assertThat(ImpactApiTest.find(rows, "core-banking").get("external").asBoolean()).isTrue();
+    }
+
+    @Test
+    void cyclesIsEmptyListWithoutCycle() throws Exception {
+        write(new ArrayList<>(List.of(trace(RelationType.CALLS, "channel-api", NodeRef.service("account"), 10))));
+
+        JsonNode cycles = json("/api/v1/cycles");
+
+        assertThat(cycles.isArray()).isTrue();
+        assertThat(cycles).isEmpty();
+    }
+
+    @Test
+    void serviceWithoutEdgesHasTierOnlyRiskScore() throws Exception {
+        writeWeekTwoMeasurement(List.of(new ServiceMeta("isolated", "Yalnız Ekip", "Yalnız", "#yalniz", 1, false)));
+
+        JsonNode row = ImpactApiTest.find(json("/api/v1/criticality"), "isolated");
+
+        // Analiz Kuralları bölüm 5: E, F, B, V sıfır; tier 1 = 1,0 × 25.
+        assertThat(row.get("riskScore").asDouble()).isEqualTo(25.0);
+        assertThat(ImpactApiTest.find(json("/api/v1/services"), "name", "isolated").get("riskScore").asDouble())
+                .isEqualTo(25.0);
+    }
+
+    @Test
+    void configReturnsApplicationDefaults() throws Exception {
+        JsonNode config = json("/api/v1/config");
+
+        assertThat(config.at("/analysis/maxDepth").asInt()).isEqualTo(10);
+        assertThat(config.at("/analysis/certainThreshold").asInt()).isEqualTo(7);
+        assertThat(config.at("/risk/weights/impact").asInt()).isEqualTo(35);
+        assertThat(config.at("/catalog/defaultTier").asInt()).isEqualTo(2);
+    }
+
     /**
-     * docs/api-examples altındaki E1 örnekleri elle yazılmaz: hafta 2 ölçümüyle (D3 ile aynı veri) kurulan
+     * docs/api-examples altındaki örnekler elle yazılmaz: hafta 2 ölçümüyle (D3 ile aynı veri) kurulan
      * grafta gerçek uçların cevabıdır (generatedAt hariç). Yeniden üretmek için:
      * mvn verify -Dit.test=ApiIT -Ddepmap.examples.write=true
      */
@@ -161,7 +245,12 @@ class ApiIT {
         for (String[] example : new String[][] {
                 {"impact.json", "/api/v1/impact?service=account"},
                 {"services.json", "/api/v1/services"},
-                {"service-detail.json", "/api/v1/services/account"}}) {
+                {"service-detail.json", "/api/v1/services/account"},
+                {"graph.json", "/api/v1/graph"},
+                {"criticality.json", "/api/v1/criticality"},
+                {"cycles.json", "/api/v1/cycles"},
+                {"teams.json", "/api/v1/teams"},
+                {"config.json", "/api/v1/config"}}) {
             ResponseEntity<String> response = http.getForEntity(example[1], String.class);
             assertThat(response.getStatusCode()).as(example[1]).isEqualTo(HttpStatus.OK);
             JsonNode actual = MAPPER.readTree(response.getBody());
@@ -197,6 +286,10 @@ class ApiIT {
      * config/dependencies.yaml'dan. Güven ve DEPENDS_ON gerçek MergeEngine ve GraphWriter ile hesaplanır.
      */
     private void writeWeekTwoMeasurement() {
+        writeWeekTwoMeasurement(List.of());
+    }
+
+    private void writeWeekTwoMeasurement(List<ServiceMeta> extraServices) {
         List<RawRelation> records = new ArrayList<>(List.of(
                 trace(RelationType.CALLS, "channel-api", NodeRef.service("customer"), 129),
                 trace(RelationType.CALLS, "channel-api", NodeRef.service("account"), 122),
@@ -209,8 +302,12 @@ class ApiIT {
                 trace(RelationType.PUBLISHES, "transfer", NodeRef.topic("kafka:transfer.completed"), 248),
                 trace(RelationType.CONSUMES, "ledger", NodeRef.topic("kafka:transfer.completed"), 246),
                 trace(RelationType.PUBLISHES, "ledger", NodeRef.topic("kafka:ledger.posted"), 246),
-                trace(RelationType.CONSUMES, "notification", NodeRef.topic("kafka:ledger.posted"), 247)));
-        write(records);
+                trace(RelationType.CONSUMES, "notification", NodeRef.topic("kafka:ledger.posted"), 247),
+                // C6 (#21) bitene kadar ground-truth #9'dan; ölçüm değil. StaticAdapter'ın üreteceği kayıtla aynı
+                // biçimde ham STATIC kaydıdır; güveni MergeEngine (ConfidenceScorer) hesaplar.
+                new RawRelation(RelationType.CALLS, NodeRef.service("transfer"), NodeRef.service("notification"),
+                        Source.STATIC, NOW, RelationMetrics.NONE)));
+        write(records, extraServices);
     }
 
     private static RawRelation trace(RelationType type, String from, NodeRef to, long callCount) {
@@ -227,13 +324,25 @@ class ApiIT {
     }
 
     private void write(List<RawRelation> records) {
+        write(records, List.of());
+    }
+
+    private void write(List<RawRelation> records, List<ServiceMeta> extraServices) {
         List<ServiceInfo> catalog = new CatalogAdapter(CONFIG.resolve("services.yaml")).services();
         ManualAdapter manual = new ManualAdapter(CONFIG.resolve("dependencies.yaml"), catalog,
                 Clock.fixed(NOW, ZoneOffset.UTC));
         records.addAll(manual.collect());
         MergeResult result = mergeEngine.merge(records, manual.aliases().asMap(), NOW);
-        writer.write(result, catalog.stream()
+        List<ServiceMeta> services = new ArrayList<>(catalog.stream()
                 .map(s -> new ServiceMeta(s.name(), s.team(), s.domain(), s.contact(), s.tier(), s.external()))
-                .toList(), NOW);
+                .toList());
+        services.addAll(extraServices);
+        writer.write(result, services, NOW);
+    }
+
+    private JsonNode json(String path) throws Exception {
+        ResponseEntity<String> response = http.getForEntity(path, String.class);
+        assertThat(response.getStatusCode()).as(path).isEqualTo(HttpStatus.OK);
+        return MAPPER.readTree(response.getBody());
     }
 }

@@ -1,0 +1,64 @@
+[
+  {
+    "team": "Hesap Ekibi",
+    "contact": "#hesap-ekibi",
+    "domains": [
+      "Hesaplar"
+    ],
+    "services": [
+      "account",
+      "core-banking",
+      "ledger"
+    ]
+  },
+  {
+    "team": "Kanallar Ekibi",
+    "contact": "#kanallar-ekibi",
+    "domains": [
+      "Kanallar"
+    ],
+    "services": [
+      "channel-api"
+    ]
+  },
+  {
+    "team": "Müşteri Ekibi",
+    "contact": "#musteri-ekibi",
+    "domains": [
+      "Müşteri"
+    ],
+    "services": [
+      "customer"
+    ]
+  },
+  {
+    "team": "Risk Ekibi",
+    "contact": "#risk-ekibi",
+    "domains": [
+      "Risk"
+    ],
+    "services": [
+      "fraud"
+    ]
+  },
+  {
+    "team": "Ödemeler Ekibi",
+    "contact": "#odemeler-ekibi",
+    "domains": [
+      "Ödemeler"
+    ],
+    "services": [
+      "transfer"
+    ]
+  },
+  {
+    "team": "İletişim Ekibi",
+    "contact": "#iletisim-ekibi",
+    "domains": [
+      "İletişim"
+    ],
+    "services": [
+      "notification"
+    ]
+  }
+]

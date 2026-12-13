@@ -33,6 +33,9 @@ public class ApiExceptionHandler {
         if ("depth".equals(e.getName())) {
             return api(AnalysisService.invalidDepth(String.valueOf(e.getValue())));
         }
+        if ("minConfidence".equals(e.getName())) {
+            return api(AnalysisService.invalidMinConfidence(String.valueOf(e.getValue())));
+        }
         return api(ApiException.invalidParameter("Gecersiz parametre: " + e.getName(),
                 "Parametrenin biçimini API sözleşmesinden kontrol edin"));
     }

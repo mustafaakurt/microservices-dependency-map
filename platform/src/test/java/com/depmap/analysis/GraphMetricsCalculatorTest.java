@@ -193,7 +193,48 @@ class GraphMetricsCalculatorTest {
                 "account", "channel-api", "core-banking", "customer", "fraud", "ledger", "notification", "transfer");
     }
 
+    // --- Kenarsız servis (Analiz Kuralları bölüm 5: katalogdaki her servis ölçülür) ---
+
+    @Test
+    void serviceWithoutEdgesIsMeasuredWithZeroValues() {
+        GraphMetrics metrics = calculator.calculate(withIsolated(), groundTruthGraph(), Map.of("isolated", 0L));
+
+        ServiceMetrics isolated = of(metrics, "isolated");
+        assertThat(isolated.fanIn()).isZero();
+        assertThat(isolated.fanOut()).isZero();
+        assertThat(isolated.betweenness()).isZero();
+        assertThat(isolated.callVolume()).isZero();
+        assertThat(isolated.certainImpact()).isZero();
+        assertThat(isolated.potentialImpact()).isZero();
+        assertThat(isolated.inCycle()).isFalse();
+        assertThat(isolated.spofCandidate()).isFalse();
+        assertThat(metrics.services()).hasSize(9);
+    }
+
+    @Test
+    void serviceWithoutEdgesCountsInNForSpofRatio() {
+        // N − 1 = 8: account'un kesin etkisi 6, 6 / 8 = 0,75 ≥ 0,70; hâlâ SPOF adayı.
+        // Eşik 0,80 olsaydı 6 / 7 = 0,857 ile aday, 6 / 8 = 0,75 ile değil: kenarsız servis N'ye girer.
+        GraphMetrics metrics = new GraphMetricsCalculator(CERTAIN_THRESHOLD, 0.80, DEFAULT_DEPTH)
+                .calculate(withIsolated(), groundTruthGraph(), Map.of());
+
+        assertThat(of(metrics, "account").spofCandidate()).isFalse();
+    }
+
+    @Test
+    void servicesIncludeEdgeEndpointsMissingFromGivenList() {
+        GraphMetrics metrics = calculator.calculate(List.of("isolated"), groundTruthGraph(), Map.of());
+
+        assertThat(metrics.services()).extracting(ServiceMetrics::service).contains("account", "isolated")
+                .hasSize(9);
+    }
+
     // --- Yardımcılar ---
+
+    private static List<String> withIsolated() {
+        return List.of("account", "channel-api", "core-banking", "customer", "fraud", "isolated", "ledger",
+                "notification", "transfer");
+    }
 
     private static List<DerivedDependency> groundTruthGraph() {
         return GroundTruthGraph.full();

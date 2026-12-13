@@ -151,7 +151,7 @@
     {
       "factor": "E",
       "name": "Etki alani",
-      "raw": 0.86,
+      "raw": 0.857,
       "weight": 35,
       "points": 30.0
     },
@@ -165,25 +165,25 @@
     {
       "factor": "F",
       "name": "Fan-in",
-      "raw": 0.43,
+      "raw": 0.429,
       "weight": 15,
       "points": 6.4
     },
     {
       "factor": "B",
       "name": "Betweenness",
-      "raw": 0.21,
+      "raw": 0.214,
       "weight": 15,
       "points": 3.2
     },
     {
       "factor": "V",
       "name": "Cagri hacmi",
-      "raw": 0.67,
+      "raw": 0.668,
       "weight": 10,
       "points": 6.7
     }
   ],
   "warnings": [ ],
-  "generatedAt": "2026-12-13T12:43:43Z"
+  "generatedAt": "2026-12-13T13:45:08Z"
 }
