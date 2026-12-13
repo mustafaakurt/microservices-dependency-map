@@ -41,6 +41,7 @@ function respond<T>(data: T): Promise<T> {
 
 export function createMockClient(): ApiClient {
   return {
+    mode: 'mock',
     getGraph: () => respond(graph),
     getImpact: ({ service }) => {
       if (service !== impact.service) {
@@ -57,5 +58,6 @@ export function createMockClient(): ApiClient {
     },
     getCriticality: () => respond(criticality),
     getIngestStatus: () => respond(ingestStatus),
+    refreshIngest: () => respond(undefined),
   };
 }
