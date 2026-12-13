@@ -23,7 +23,8 @@ public record PlatformProperties(
         Analysis analysis,
         Confidence confidence,
         Ingest ingest,
-        Risk risk) {
+        Risk risk,
+        Api api) {
 
     public PlatformProperties {
         Objects.requireNonNull(tempo, "depmap.tempo");
@@ -33,6 +34,8 @@ public record PlatformProperties(
         Objects.requireNonNull(confidence, "depmap.confidence");
         Objects.requireNonNull(ingest, "depmap.ingest");
         Objects.requireNonNull(risk, "depmap.risk");
+        // CORS_ALLOWED_ORIGINS boş verilince Spring grubu hiç bağlamaz; boş liste gibi davranılır.
+        api = api == null ? new Api(List.of()) : api;
         // Kurallar ConfidenceRules'ta tek yerde doğrulanır; geçersiz değer açılışı durdurur.
         toRules(confidence, analysis);
         toRiskRules(risk);
@@ -108,15 +111,27 @@ public record PlatformProperties(
         }
     }
 
+    /** REST API: arayüzün tarayıcıdan erişebileceği kaynaklar (CORS). Boş liste CORS'u kapatır. */
+    public record Api(List<String> corsAllowedOrigins) {
+        public Api {
+            corsAllowedOrigins = corsAllowedOrigins == null ? List.of()
+                    : corsAllowedOrigins.stream().map(String::trim).filter(o -> !o.isEmpty()).toList();
+        }
+    }
+
     /**
-     * Analiz servisi: varsayılan etki derinliği; güveni bu eşiğe ulaşan kenar KESIN sayılır; kesin etkisi
-     * diğer servislerin bu oranına ulaşan servis SPOF adayıdır.
+     * Analiz servisi: varsayılan etki derinliği ve istek başına izin verilen en büyük derinlik; güveni bu
+     * eşiğe ulaşan kenar KESIN sayılır; kesin etkisi diğer servislerin bu oranına ulaşan servis SPOF adayıdır.
      */
-    public record Analysis(int defaultDepth, int certainThreshold, double spofImpactRatio) {
+    public record Analysis(int defaultDepth, int maxDepth, int certainThreshold, double spofImpactRatio) {
         public Analysis {
             if (defaultDepth < 1) {
                 throw new IllegalArgumentException(
                         "depmap.analysis.default-depth (ANALYSIS_DEFAULT_DEPTH) en az 1 olmalı: " + defaultDepth);
+            }
+            if (maxDepth < defaultDepth) {
+                throw new IllegalArgumentException("depmap.analysis.max-depth (ANALYSIS_MAX_DEPTH) varsayılan "
+                        + "derinlikten (" + defaultDepth + ") küçük olamaz: " + maxDepth);
             }
             if (!(spofImpactRatio > 0 && spofImpactRatio <= 1)) {
                 throw new IllegalArgumentException(

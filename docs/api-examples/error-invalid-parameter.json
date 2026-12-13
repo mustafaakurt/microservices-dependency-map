@@ -1,0 +1,6 @@
+{
+  "status": 400,
+  "code": "INVALID_PARAMETER",
+  "message": "Gecersiz derinlik: 99",
+  "hint": "depth 1 ile 10 arasında bir tam sayı olmalı"
+}

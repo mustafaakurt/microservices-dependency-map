@@ -28,7 +28,7 @@ public class AnalysisConfiguration {
                 new ImpactAnalyzer(certainThreshold),
                 new GraphMetricsCalculator(certainThreshold, analysis.spofImpactRatio(), analysis.defaultDepth()),
                 new RiskScorer(properties.riskRules(), properties.catalog().defaultTier()),
-                analysis.defaultDepth(), Clock.systemUTC());
+                analysis.defaultDepth(), analysis.maxDepth(), Clock.systemUTC());
     }
 
     /** {@code GET /config} cevabı; ayarlar açılışta doğrulandığı için bir kez kurulur. */
@@ -38,7 +38,7 @@ public class AnalysisConfiguration {
         PlatformProperties.Confidence confidence = properties.confidence();
         PlatformProperties.Risk risk = properties.risk();
         return new ConfigView(
-                new ConfigView.Analysis(analysis.defaultDepth(), AnalysisService.MAX_DEPTH,
+                new ConfigView.Analysis(analysis.defaultDepth(), analysis.maxDepth(),
                         analysis.certainThreshold(), analysis.spofImpactRatio()),
                 new ConfigView.Confidence(confidence.traceScore(), confidence.manualScore(), confidence.staticScore(),
                         confidence.staleTraceScore(), confidence.frequencyThreshold(), confidence.staleDays()),

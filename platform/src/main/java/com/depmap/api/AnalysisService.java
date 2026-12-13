@@ -63,10 +63,8 @@ import java.util.function.Predicate;
  */
 public class AnalysisService {
 
-    // API sözleşmesi bölüm 1: derinlik 1-10.
+    // Üst sınır analysis.maxDepth ayarından gelir (Analiz Kuralları bölüm 7).
     static final int MIN_DEPTH = 1;
-    // E4 bunu analysis.maxDepth ayarına bağlayacak (Analiz Kuralları bölüm 7).
-    public static final int MAX_DEPTH = 10;
 
     // Güven skoru ölçeği (Analiz Kuralları bölüm 2); minConfidence varsayılanı sözleşme bölüm 3'ten.
     static final int MIN_CONFIDENCE = 1;
@@ -89,15 +87,17 @@ public class AnalysisService {
     private final GraphMetricsCalculator metricsCalculator;
     private final RiskScorer riskScorer;
     private final int defaultDepth;
+    private final int maxDepth;
     private final Clock clock;
 
     public AnalysisService(GraphReader reader, ImpactAnalyzer impactAnalyzer, GraphMetricsCalculator metricsCalculator,
-            RiskScorer riskScorer, int defaultDepth, Clock clock) {
+            RiskScorer riskScorer, int defaultDepth, int maxDepth, Clock clock) {
         this.reader = Objects.requireNonNull(reader, "reader");
         this.impactAnalyzer = Objects.requireNonNull(impactAnalyzer, "impactAnalyzer");
         this.metricsCalculator = Objects.requireNonNull(metricsCalculator, "metricsCalculator");
         this.riskScorer = Objects.requireNonNull(riskScorer, "riskScorer");
         this.defaultDepth = defaultDepth;
+        this.maxDepth = maxDepth;
         this.clock = Objects.requireNonNull(clock, "clock");
     }
 
@@ -107,7 +107,7 @@ public class AnalysisService {
                     "Değişen servisin adını verin, örn. /api/v1/impact?service=<ad>");
         }
         int effectiveDepth = depth == null ? defaultDepth : depth;
-        if (effectiveDepth < MIN_DEPTH || effectiveDepth > MAX_DEPTH) {
+        if (effectiveDepth < MIN_DEPTH || effectiveDepth > maxDepth) {
             throw invalidDepth(String.valueOf(depth));
         }
 
@@ -351,9 +351,9 @@ public class AnalysisService {
                 .toList();
     }
 
-    static ApiException invalidDepth(String value) {
+    ApiException invalidDepth(String value) {
         return ApiException.invalidParameter("Gecersiz derinlik: " + value,
-                "depth " + MIN_DEPTH + " ile " + MAX_DEPTH + " arasında bir tam sayı olmalı");
+                "depth " + MIN_DEPTH + " ile " + maxDepth + " arasında bir tam sayı olmalı");
     }
 
     static ApiException invalidMinConfidence(String value) {
