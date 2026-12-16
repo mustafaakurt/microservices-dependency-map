@@ -1,6 +1,7 @@
 import { act, fireEvent, screen, waitFor } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 import { ApiRequestError } from '../api/errors';
+import { CriticalityArea } from '../layout/CriticalityArea';
 import { MapArea } from '../layout/MapArea';
 import { SidePanel } from '../layout/SidePanel';
 import { createFakeClient, ingestStatus } from '../test/fakeClient';
@@ -144,6 +145,27 @@ describe('IngestStatusIndicator', () => {
 
     await waitFor(() => expect(client.getImpact).toHaveBeenCalledTimes(2));
     await waitFor(() => expect(client.getServiceDetail).toHaveBeenCalledTimes(2));
+  });
+
+  it('yeni turda kritiklik tablosu ve döngüler de yeniden çekilir', async () => {
+    const client = createFakeClient();
+    const { queryClient } = renderWithProviders(
+      <>
+        <IngestStatusIndicator />
+        <CriticalityArea selected={null} onSelect={() => {}} />
+      </>,
+      { client },
+    );
+    await screen.findByRole('table', { name: 'Kritiklik sıralaması' });
+    await screen.findByText('Hazır');
+    expect(client.getCriticality).toHaveBeenCalledTimes(1);
+    expect(client.getCycles).toHaveBeenCalledTimes(1);
+
+    client.getIngestStatus.mockResolvedValue(ingestStatus({ lastRunAt: '2026-12-13T16:38:57Z' }));
+    await act(() => queryClient.refetchQueries({ queryKey: ['ingestStatus'] }));
+
+    await waitFor(() => expect(client.getCriticality).toHaveBeenCalledTimes(2));
+    await waitFor(() => expect(client.getCycles).toHaveBeenCalledTimes(2));
   });
 
   it('graphReady false→true geçişinde graph sorgusu yeniden çağrılır', async () => {

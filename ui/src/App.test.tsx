@@ -146,6 +146,88 @@ describe('App (servis seçimi ve etki boyama)', () => {
   });
 });
 
+describe('App (kritiklik tablosu alt paneli)', () => {
+  const toggle = () => screen.getByRole('button', { name: 'Kritiklik tablosu' });
+  const table = () => screen.getByRole('table', { name: 'Kritiklik sıralaması' });
+  const rowOf = (service: string) =>
+    within(table()).getAllByRole('row').find((row) => row.getAttribute('data-service') === service)!;
+  const sidePanel = () => screen.getByRole('complementary', { name: 'Servis ayrıntıları' });
+
+  async function openPanel(client = createFakeClient()) {
+    const result = renderWithProviders(<App />, { client });
+    await screen.findByTestId('graph-summary');
+    fireEvent.click(toggle());
+    await screen.findByRole('table', { name: 'Kritiklik sıralaması' });
+    return { ...result, client };
+  }
+
+  it('harita başlığındaki düğme alt paneli açar ve kapatır', async () => {
+    renderWithProviders(<App />, { client: createFakeClient() });
+    await screen.findByTestId('graph-summary');
+    expect(toggle()).toHaveAttribute('aria-expanded', 'false');
+    expect(screen.queryByRole('region', { name: 'Kritiklik tablosu' })).not.toBeInTheDocument();
+
+    fireEvent.click(toggle());
+    expect(toggle()).toHaveAttribute('aria-expanded', 'true');
+    expect(await screen.findByRole('region', { name: 'Kritiklik tablosu' })).toBeInTheDocument();
+    await screen.findByRole('table', { name: 'Kritiklik sıralaması' });
+    expect(within(table()).getAllByRole('row')[1]).toHaveAttribute('data-service', 'account');
+
+    fireEvent.click(toggle());
+    expect(toggle()).toHaveAttribute('aria-expanded', 'false');
+    expect(screen.queryByRole('region', { name: 'Kritiklik tablosu' })).not.toBeInTheDocument();
+  });
+
+  it('alt panel iki sekmelidir: Kritiklik etkin, Ekipler şimdilik devre dışı', async () => {
+    await openPanel();
+
+    expect(screen.getByRole('tab', { name: 'Kritiklik' })).toHaveAttribute('aria-selected', 'true');
+    expect(screen.getByRole('tab', { name: /Ekipler/ })).toBeDisabled();
+  });
+
+  it('ayrıntılı sütunlar anahtarı fanOut, betweenness ve callVolume sütunlarını açar', async () => {
+    await openPanel();
+    expect(screen.queryByRole('columnheader', { name: /Fan-out/ })).not.toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole('switch', { name: 'Ayrıntılı sütunlar' }));
+
+    expect(screen.getByRole('columnheader', { name: /Fan-out/ })).toBeInTheDocument();
+    expect(screen.getByRole('columnheader', { name: /Aracılık/ })).toBeInTheDocument();
+    expect(screen.getByRole('columnheader', { name: /Çağrı hacmi/ })).toBeInTheDocument();
+  });
+
+  it('açık/kapalı durumu oturum içinde korunur', async () => {
+    const { unmount } = await openPanel();
+    unmount();
+
+    renderWithProviders(<App />, { client: createFakeClient() });
+    expect(await screen.findByRole('region', { name: 'Kritiklik tablosu' })).toBeInTheDocument();
+    expect(toggle()).toHaveAttribute('aria-expanded', 'true');
+  });
+
+  it('satıra tıklayınca haritada servis seçilir ve servis ayrıntıları paneli açılır', async () => {
+    await openPanel();
+
+    fireEvent.click(rowOf('account'));
+
+    expect(within(sidePanel()).getByRole('heading', { name: 'account' })).toBeInTheDocument();
+    await waitFor(() => expect(lastCy().getElementById('account').hasClass('impact-changed')).toBe(true));
+    expect(rowOf('account')).toHaveAttribute('aria-selected', 'true');
+  });
+
+  it('haritada düğüm seçilince tablodaki satır seçili görünür (iki yönlü seçim)', async () => {
+    await openPanel();
+    expect(rowOf('customer')).toHaveAttribute('aria-selected', 'false');
+
+    act(() => {
+      lastCy().getElementById('customer').emit('tap');
+    });
+
+    expect(rowOf('customer')).toHaveAttribute('aria-selected', 'true');
+    expect(rowOf('account')).toHaveAttribute('aria-selected', 'false');
+  });
+});
+
 function json(body: unknown, status: number): Response {
   return new Response(JSON.stringify(body), { status, headers: { 'Content-Type': 'application/json' } });
 }

@@ -10,6 +10,7 @@ export const queryKeys = {
   serviceDetail: (name: string) => ['service', name] as const,
   config: () => ['config'] as const,
   criticality: () => ['criticality'] as const,
+  cycles: () => ['cycles'] as const,
   ingestStatus: () => ['ingestStatus'] as const,
 };
 
@@ -72,6 +73,11 @@ export function useCriticality() {
   return useQuery({ queryKey: queryKeys.criticality(), queryFn: () => api.getCriticality() });
 }
 
+export function useCycles() {
+  const api = useApiClient();
+  return useQuery({ queryKey: queryKeys.cycles(), queryFn: () => api.getCycles() });
+}
+
 // Tur sürerken bitişi çabuk görmek için sık, boştayken seyrek sorgulanır.
 const STATUS_POLL_IDLE_MS = 15_000;
 const STATUS_POLL_RUNNING_MS = 2_000;
@@ -99,7 +105,7 @@ export function useRefreshIngest() {
 
 /**
  * Her yeni toplama turundan sonra (lastRunAt değişti ya da graf hazır hâle geldi) harita, kritiklik,
- * etki ve servis detayı yeniden çekilir; böylece yeni tur (ör. bir kenarın kesinleşmesi) sayfa
+ * döngüler, etki ve servis detayı yeniden çekilir; böylece yeni tur (ör. bir kenarın kesinleşmesi) sayfa
  * yenilenmeden görünür.
  */
 export function useRefetchOnNewIngestRun(status: IngestStatus | undefined) {
@@ -114,6 +120,7 @@ export function useRefetchOnNewIngestRun(status: IngestStatus | undefined) {
     if (before.lastRunAt !== status.lastRunAt || (!before.graphReady && status.graphReady)) {
       void queryClient.invalidateQueries({ queryKey: ['graph'] });
       void queryClient.invalidateQueries({ queryKey: queryKeys.criticality() });
+      void queryClient.invalidateQueries({ queryKey: queryKeys.cycles() });
       void queryClient.invalidateQueries({ queryKey: ['impact'] });
       void queryClient.invalidateQueries({ queryKey: ['service'] });
     }

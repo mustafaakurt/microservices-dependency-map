@@ -2,7 +2,11 @@ import '@testing-library/jest-dom/vitest';
 import { cleanup } from '@testing-library/react';
 import { afterEach, vi } from 'vitest';
 
-afterEach(() => cleanup());
+afterEach(() => {
+  cleanup();
+  // Alt panelin açık/kapalı durumu oturumda tutulur; testler birbirini etkilemesin.
+  window.sessionStorage.clear();
+});
 
 // jsdom'da olmayan, Mantine'in kullandığı tarayıcı API'leri.
 Object.defineProperty(window, 'matchMedia', {

@@ -1,10 +1,19 @@
-import { Paper, Title } from '@mantine/core';
-import { useCriticality } from '../api/queries';
+import { Box } from '@mantine/core';
+import { useCriticality, useCycles } from '../api/queries';
 import { EmptyState, LoadingState } from '../components/AreaStates';
 import { ErrorState } from '../components/ErrorState';
+import { CriticalityTable } from '../components/criticality/CriticalityTable';
 
-export function CriticalityArea() {
+export interface CriticalityAreaProps {
+  selected: string | null;
+  onSelect: (service: string) => void;
+  showDetails?: boolean;
+}
+
+export function CriticalityArea({ selected, onSelect, showDetails }: CriticalityAreaProps) {
   const criticality = useCriticality();
+  // Döngü listesi yalnızca rozet ipucunu zenginleştirir; alınamazsa tablo yine gösterilir.
+  const cycles = useCycles();
 
   let body;
   if (criticality.isPending) {
@@ -15,19 +24,19 @@ export function CriticalityArea() {
     body = <EmptyState>Sıralanacak servis yok.</EmptyState>;
   } else {
     body = (
-      <EmptyState>
-        <span data-testid="criticality-summary">{criticality.data.length} servis sıralandı.</span> Tablo bu
-        alanda gösterilecek.
-      </EmptyState>
+      <CriticalityTable
+        rows={criticality.data}
+        cycles={cycles.data}
+        selected={selected}
+        onSelect={onSelect}
+        showDetails={showDetails}
+      />
     );
   }
 
   return (
-    <Paper component="section" aria-label="Kritiklik tablosu" withBorder p="md" h="100%">
-      <Title order={2} size="h5" mb="sm">
-        Kritiklik sıralaması
-      </Title>
+    <Box component="section" aria-label="Kritiklik tablosu" h="100%">
       {body}
-    </Paper>
+    </Box>
   );
 }

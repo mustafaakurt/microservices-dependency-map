@@ -20,7 +20,8 @@ import type { ImpactResponse, ImpactedService } from '../api/types';
 import { LoadingState } from '../components/AreaStates';
 import { ErrorState } from '../components/ErrorState';
 import { impactRoleOf } from '../components/map/impactHighlight';
-import { riskLevelBadges, semantics } from '../theme/semantics';
+import { RiskLevelBadge } from '../components/RiskLevelBadge';
+import { semantics } from '../theme/semantics';
 
 export interface SidePanelProps {
   /** Seçili servis; panel yalnızca bir servis seçiliyken açılır. */
@@ -133,7 +134,6 @@ function ImpactReport({ impact, depth, refreshing, onDepthChange }: {
   onDepthChange: (depth: number) => void;
 }) {
   const { summary } = impact;
-  const level = riskLevelBadges[summary.riskLevel];
   const impacted = [...impact.impacted].sort(byRoleThenDistance);
 
   return (
@@ -141,9 +141,7 @@ function ImpactReport({ impact, depth, refreshing, onDepthChange }: {
       <Section label="Etki özeti">
         <Stack gap="xs">
           <Group gap="xs">
-            <Badge color={level.mantineColor} variant="filled" size="lg">
-              {level.text}
-            </Badge>
+            <RiskLevelBadge level={summary.riskLevel} size="lg" />
             <Text size="sm">
               Risk skoru <strong>{score.format(summary.riskScore)}</strong> / 100
             </Text>

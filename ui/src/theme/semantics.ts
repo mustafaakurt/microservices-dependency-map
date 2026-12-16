@@ -90,11 +90,21 @@ export function riskLevelColor(level: RiskLevel, scheme: ColorScheme): string {
   return riskLevelColors[level][scheme];
 }
 
-/** Risk seviyesi API'de kod olarak gelir (YUKSEK...); arayüzde bu metin ve rozet rengiyle gösterilir. */
-export const riskLevelBadges: Record<RiskLevel, { text: string; mantineColor: string }> = {
-  YUKSEK: { text: 'Yüksek risk', mantineColor: 'red' },
-  ORTA: { text: 'Orta risk', mantineColor: 'orange' },
-  DUSUK: { text: 'Düşük risk', mantineColor: 'green' },
+/**
+ * Risk seviyesi rozetinin metin rengi. Rozet dolgusu haritadaki düğüm dolgusuyla aynıdır (riskLevelColors);
+ * metin her iki temada bu dolguların üzerinde WCAG AA (4,5) karşıtlığını sağlar.
+ */
+export const riskLevelText: Record<ColorScheme, string> = { light: '#212529', dark: '#000000' };
+
+export function riskLevelTextColor(scheme: ColorScheme): string {
+  return riskLevelText[scheme];
+}
+
+/** Risk seviyesi API'de kod olarak gelir (YUKSEK...); arayüzde bu metinle, harita rengiyle gösterilir. */
+export const riskLevelBadges: Record<RiskLevel, { text: string }> = {
+  YUKSEK: { text: 'Yüksek risk' },
+  ORTA: { text: 'Orta risk' },
+  DUSUK: { text: 'Düşük risk' },
 };
 
 /** Asenkron (Kafka, CONSUMES) kenar rengi; çizgi stili kesinliğe ayrılmıştır. */

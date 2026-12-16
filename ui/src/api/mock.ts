@@ -35,7 +35,7 @@ export const examples = {
   teams: teamsExample as TeamsResponse,
   config: configExample as AnalysisConfig,
 };
-const { graph, impact, serviceDetail, criticality, ingestStatus, config } = examples;
+const { graph, impact, serviceDetail, criticality, cycles, ingestStatus, config } = examples;
 
 function respond<T>(data: T): Promise<T> {
   // Yükleniyor durumunun arayüzde görünmesi için küçük bir gecikme.
@@ -63,6 +63,7 @@ export function createMockClient(): ApiClient {
       name === serviceDetail.name ? respond(serviceDetail) : noExample(name, 'servis detayı'),
     getConfig: () => respond(config),
     getCriticality: () => respond(criticality),
+    getCycles: () => respond(cycles),
     getIngestStatus: () => respond(ingestStatus),
     refreshIngest: () => respond(undefined),
   };

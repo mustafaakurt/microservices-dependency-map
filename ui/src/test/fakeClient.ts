@@ -17,6 +17,7 @@ export function createFakeClient(overrides: Partial<FakeClient> = {}): FakeClien
     getServiceDetail: vi.fn<ApiClient['getServiceDetail']>().mockResolvedValue(examples.serviceDetail),
     getConfig: vi.fn<ApiClient['getConfig']>().mockResolvedValue(examples.config),
     getCriticality: vi.fn<ApiClient['getCriticality']>().mockResolvedValue(examples.criticality),
+    getCycles: vi.fn<ApiClient['getCycles']>().mockResolvedValue(examples.cycles),
     getIngestStatus: vi.fn<ApiClient['getIngestStatus']>().mockResolvedValue(examples.ingestStatus),
     refreshIngest: vi.fn<ApiClient['refreshIngest']>().mockResolvedValue(undefined),
     ...overrides,
