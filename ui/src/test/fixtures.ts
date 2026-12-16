@@ -33,6 +33,28 @@ export const notificationImpact: ImpactResponse = {
   ],
 };
 
+export const BALANCE_ENDPOINT = 'GET /accounts/{id}/balance';
+
+/**
+ * account GET /accounts/{id}/balance değişince beklenen endpoint seviyesi etki (D4 tablosu): yalnızca bu ucu
+ * çağıran channel-api ve transfer doğrudan, onlara bağımlı ledger ve notification dolaylı etkilenir.
+ * customer başka bir ucu (GET /accounts/summary) çağırdığı için, onun üzerinden gelen fraud da listede yoktur.
+ */
+export const balanceEndpointImpact: ImpactResponse = (() => {
+  const base = structuredClone(examples.impact);
+  const excluded = new Set(['customer', 'fraud']);
+  const impacted = base.impacted.filter((i) => !excluded.has(i.service));
+  const teams = base.teams.filter((t) => t.services.every((s) => !excluded.has(s)));
+  return {
+    ...base,
+    endpoint: BALANCE_ENDPOINT,
+    granularity: 'ENDPOINT',
+    summary: { ...base.summary, certainCount: impacted.length, impactedTeams: teams.length },
+    impacted,
+    teams,
+  };
+})();
+
 export function configWithMaxDepth(maxDepth: number): AnalysisConfig {
   const config = structuredClone(examples.config);
   config.analysis.maxDepth = maxDepth;
