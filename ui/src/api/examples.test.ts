@@ -60,6 +60,18 @@ describe('örnekler sözleşme alanlarını birebir taşır', () => {
     }
   });
 
+  it('endpoint seviyesi impact ve ENDPOINT_NOT_FOUND hatası (D4)', () => {
+    const { impactEndpoint, endpointNotFound } = examples;
+    expect(keysOf(impactEndpoint)).toEqual(keysOf(impact));
+    expect(keysOf(impactEndpoint.summary)).toEqual(keysOf(impact.summary));
+    expect(impactEndpoint.granularity).toBe('ENDPOINT');
+    expect(impactEndpoint.service).toBe(impact.service);
+    // Seçilen endpoint servisin listesinde olmalı; mock modda arayüz bu düğmeden çağırır.
+    expect(serviceDetail.endpoints.map((e) => `${e.method} ${e.path}`)).toContain(impactEndpoint.endpoint);
+    expect(keysOf(endpointNotFound)).toEqual(['code', 'hint', 'message', 'status']);
+    expect(endpointNotFound.code).toBe('ENDPOINT_NOT_FOUND');
+  });
+
   it('service detail (biçim: docs/api-examples/README.md)', () => {
     expect(keysOf(serviceDetail)).toEqual(['contact', 'dependents', 'dependsOn', 'domain', 'endpoints',
       'external', 'metrics', 'name', 'riskLevel', 'riskScore', 'team', 'tier', 'topics']);
@@ -156,6 +168,11 @@ describe('örnekler test ortamıyla tutarlı (ground-truth.yaml)', () => {
     expect(inCycle).toEqual(['account', 'customer', 'ledger', 'notification', 'transfer']);
     const spof = graph.nodes.filter((n) => n.spofCandidate).map((n) => n.id).sort();
     expect(spof).toEqual(['account', 'customer']);
+  });
+
+  it('account GET /accounts/{id}/balance etkisi: D4 tablosu, customer yok', () => {
+    expect(examples.impactEndpoint.impacted.map((i) => `${i.service}:${i.distance}`)).toEqual(
+      ['channel-api:1', 'transfer:1', 'ledger:2', 'notification:3']);
   });
 
   it('account etkisi: 6 kesin, ground-truth mesafeleri', () => {

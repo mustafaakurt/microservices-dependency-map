@@ -38,9 +38,15 @@ export function useGraph(params: GraphParams = {}) {
   return useQuery({ queryKey: queryKeys.graph(params), queryFn: () => api.getGraph(params) });
 }
 
-/** Derinlik seçilmediyse parametre gönderilmez; platform kendi varsayılanını kullanır. */
-export function impactParamsFor(service: string, depth: number | undefined): ImpactParams {
-  return depth === undefined ? { service } : { service, depth };
+/**
+ * Derinlik seçilmediyse parametre gönderilmez; platform kendi varsayılanını kullanır. Endpoint verilirse
+ * analiz endpoint seviyesindedir ("METOT /yol").
+ */
+export function impactParamsFor(service: string, depth: number | undefined, endpoint?: string | null): ImpactParams {
+  const params: ImpactParams = { service };
+  if (endpoint) params.endpoint = endpoint;
+  if (depth !== undefined) params.depth = depth;
+  return params;
 }
 
 export function useImpact(params: ImpactParams | null) {
@@ -49,7 +55,8 @@ export function useImpact(params: ImpactParams | null) {
     queryKey: queryKeys.impact(params ?? { service: '' }),
     queryFn: () => api.getImpact(params as ImpactParams),
     enabled: params !== null,
-    // Derinlik değişirken aynı servisin önceki sonucu görünür kalır; servis değişince eski boyama taşınmaz.
+    // Derinlik veya endpoint değişirken aynı servisin önceki sonucu görünür kalır; servis değişince eski boyama
+    // taşınmaz.
     placeholderData: (previous) => (previous && previous.service === params?.service ? previous : undefined),
   });
 }

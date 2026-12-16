@@ -14,7 +14,10 @@ const SIDE_PANEL_WIDTH = 400;
 
 export function App() {
   const { mode } = useApiClient();
-  const [selected, setSelectedState] = useState<string | null>(null);
+  // Endpoint seviyesi etki seçili servise aittir; servis değişince ya da seçim kalkınca birlikte sıfırlanır.
+  const [selection, setSelection] = useState<{ service: string; endpoint: string | null } | null>(null);
+  const selected = selection?.service ?? null;
+  const endpoint = selection?.endpoint ?? null;
   // Haritanın üçüncü durumu: Ekipler sekmesinden seçilen ekibin servisleri vurgulanır. Servis seçimi
   // (etki modu) ile birlikte olamaz; biri açılınca diğeri kapanır.
   const [highlightedTeam, setHighlightedTeam] = useState<Team | null>(null);
@@ -22,11 +25,14 @@ export function App() {
   const [depth, setDepth] = useState<number | undefined>(undefined);
   const selectService = useCallback((service: string) => {
     setHighlightedTeam(null);
-    setSelectedState(service);
+    setSelection((current) => (current?.service === service ? current : { service, endpoint: null }));
   }, []);
-  const clearSelection = useCallback(() => setSelectedState(null), []);
+  const setEndpoint = useCallback((next: string | null) => {
+    setSelection((current) => (current ? { ...current, endpoint: next } : current));
+  }, []);
+  const clearSelection = useCallback(() => setSelection(null), []);
   const toggleTeam = useCallback((team: Team) => {
-    setSelectedState(null);
+    setSelection(null);
     setHighlightedTeam((current) => (current?.team === team.team && current.contact === team.contact ? null : team));
   }, []);
   const teamHighlight = useMemo(
@@ -51,7 +57,7 @@ export function App() {
   }, [bottomOpen, closeBottomPanel, setBottomOpen]);
 
   // Yan panel aynı sorguyu kullanır; TanStack Query önbelleği sayesinde istek bir kez gider.
-  const impact = useImpact(selected === null ? null : impactParamsFor(selected, depth));
+  const impact = useImpact(selected === null ? null : impactParamsFor(selected, depth, endpoint));
   const mapImpact = impact.data && impact.data.service === selected ? impact.data : null;
 
   useEffect(() => {
@@ -123,7 +129,14 @@ export function App() {
           ) : null}
           {selected !== null ? (
             <Box style={{ minHeight: 0, gridColumn: 2, gridRow: '1 / -1' }}>
-              <SidePanel service={selected} depth={depth} onDepthChange={setDepth} onClear={clearSelection} />
+              <SidePanel
+                service={selected}
+                depth={depth}
+                onDepthChange={setDepth}
+                onClear={clearSelection}
+                endpoint={endpoint}
+                onEndpointChange={setEndpoint}
+              />
             </Box>
           ) : null}
         </Box>

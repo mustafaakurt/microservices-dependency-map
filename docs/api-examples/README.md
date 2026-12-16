@@ -6,6 +6,7 @@ REST API Sözleşmesi'nin (doküman 5) örnek yanıtlarıdır. Arayüz mock modd
 | --- | --- |
 | `graph.json` | `GET /api/v1/graph` (`view=dependencies`) |
 | `impact.json` | `GET /api/v1/impact?service=account` |
+| `impact-endpoint.json` | `GET /api/v1/impact?service=account&endpoint=GET /accounts/{id}/balance` (endpoint seviyesi; customer yok) |
 | `services.json` | `GET /api/v1/services` |
 | `service-detail.json` | `GET /api/v1/services/account` |
 | `criticality.json` | `GET /api/v1/criticality` |
@@ -15,6 +16,7 @@ REST API Sözleşmesi'nin (doküman 5) örnek yanıtlarıdır. Arayüz mock modd
 | `ingest-status.json` | `GET /api/v1/ingest/status` (istek üzerine başlatılan ilk turdan sonra) |
 | `ingest-status-initial.json` | `GET /api/v1/ingest/status` (uygulama kalktığında, ilk turdan önce) |
 | `error.json` | `GET /api/v1/impact?service=acount`: 404 `SERVICE_NOT_FOUND` |
+| `error-endpoint-not-found.json` | `GET /api/v1/impact?service=account&endpoint=GET /accounts/{id}`: 404 `ENDPOINT_NOT_FOUND` |
 | `error-invalid-parameter.json` | `GET /api/v1/impact?service=account&depth=99`: 400 `INVALID_PARAMETER` |
 | `error-graph-not-ready.json` | Boş grafta `GET /api/v1/impact?service=account`: 503 `GRAPH_NOT_READY` |
 
