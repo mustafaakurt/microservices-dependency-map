@@ -17,12 +17,15 @@ export interface DependencyMapProps {
   onNodeSelect?: (serviceId: string) => void;
   /** Haritanın boş alanına tıklanınca çağrılır (seçimi kaldırmak için). */
   onBackgroundSelect?: () => void;
+  /** Vurgulanan ekibin servisleri; verilirse diğer düğümler soluklaşır. Etki modu varken yok sayılır. */
+  teamServices?: ReadonlySet<string> | null;
 }
 
 // Bağımlı olan solda, bağımlı olunan sağda: oklar etki yönünün tersini, çağrı yönünü gösterir.
 const LAYOUT = { name: 'dagre', rankDir: 'LR', nodeSep: 40, rankSep: 90, padding: 24 } as const;
 const FIT_PADDING = 24;
 const IMPACT_CLASSES = 'impact-changed impact-direct impact-indirect impact-potential impact-none impact-path';
+const TEAM_CLASSES = 'team-member team-none';
 
 /**
  * Haritayı yeni GET /graph yanıtına eşitler: kalkan elemanları siler, yenileri ekler, kalanların
@@ -74,7 +77,21 @@ function applyImpact(cy: Core, graph: GraphResponse, impact: ImpactResponse | nu
   });
 }
 
-export function DependencyMap({ graph, impact, onNodeSelect, onBackgroundSelect }: DependencyMapProps) {
+/** Ekip vurgusu: üyeler risk görünümünü korur, diğer düğümler ve ekibin içinde kalmayan kenarlar soluklaşır. */
+function applyTeam(cy: Core, teamServices: ReadonlySet<string> | null | undefined) {
+  cy.batch(() => {
+    cy.elements().removeClass(TEAM_CLASSES);
+    if (!teamServices) return;
+    cy.nodes().forEach((node) => {
+      node.addClass(teamServices.has(node.id()) ? 'team-member' : 'team-none');
+    });
+    cy.edges().forEach((edge) => {
+      if (!(teamServices.has(edge.source().id()) && teamServices.has(edge.target().id()))) edge.addClass('team-none');
+    });
+  });
+}
+
+export function DependencyMap({ graph, impact, onNodeSelect, onBackgroundSelect, teamServices }: DependencyMapProps) {
   const containerRef = useRef<HTMLDivElement>(null);
   const cyRef = useRef<Core | null>(null);
   const onSelectRef = useRef(onNodeSelect);
@@ -132,6 +149,10 @@ export function DependencyMap({ graph, impact, onNodeSelect, onBackgroundSelect 
   useEffect(() => {
     if (cyRef.current) applyImpact(cyRef.current, graph, impact);
   }, [graph, impact]);
+
+  useEffect(() => {
+    if (cyRef.current) applyTeam(cyRef.current, impact ? null : teamServices);
+  }, [graph, impact, teamServices]);
 
   return (
     <Box
