@@ -199,7 +199,7 @@ function ImpactReport({ impact, depth, refreshing, onDepthChange }: {
               return (
                 <List.Item key={row.service} title={`Yol: ${row.path.join(' → ')}`}>
                   <Group gap={6} wrap="nowrap">
-                    <Badge color={badge.mantineColor} variant="light" w={86}>
+                    <Badge color={badge.mantineColor} variant="light" w={108} style={{ flexShrink: 0 }}>
                       {badge.text}
                     </Badge>
                     <Text size="sm" fw={500}>
