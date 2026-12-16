@@ -7,6 +7,8 @@ import type { GraphParams, ImpactParams, IngestStatus } from './types';
 export const queryKeys = {
   graph: (params: GraphParams) => ['graph', params] as const,
   impact: (params: ImpactParams) => ['impact', params] as const,
+  serviceDetail: (name: string) => ['service', name] as const,
+  config: () => ['config'] as const,
   criticality: () => ['criticality'] as const,
   ingestStatus: () => ['ingestStatus'] as const,
 };
@@ -34,13 +36,35 @@ export function useGraph(params: GraphParams = {}) {
   return useQuery({ queryKey: queryKeys.graph(params), queryFn: () => api.getGraph(params) });
 }
 
+/** Derinlik seçilmediyse parametre gönderilmez; platform kendi varsayılanını kullanır. */
+export function impactParamsFor(service: string, depth: number | undefined): ImpactParams {
+  return depth === undefined ? { service } : { service, depth };
+}
+
 export function useImpact(params: ImpactParams | null) {
   const api = useApiClient();
   return useQuery({
     queryKey: queryKeys.impact(params ?? { service: '' }),
     queryFn: () => api.getImpact(params as ImpactParams),
     enabled: params !== null,
+    // Derinlik değişirken aynı servisin önceki sonucu görünür kalır; servis değişince eski boyama taşınmaz.
+    placeholderData: (previous) => (previous && previous.service === params?.service ? previous : undefined),
   });
+}
+
+export function useServiceDetail(name: string | null) {
+  const api = useApiClient();
+  return useQuery({
+    queryKey: queryKeys.serviceDetail(name ?? ''),
+    queryFn: () => api.getServiceDetail(name as string),
+    enabled: name !== null,
+  });
+}
+
+/** Analiz parametreleri yalnızca platform yeniden başlayınca değişir; oturumda bir kez çekilir. */
+export function useAnalysisConfig() {
+  const api = useApiClient();
+  return useQuery({ queryKey: queryKeys.config(), queryFn: () => api.getConfig(), staleTime: Infinity });
 }
 
 export function useCriticality() {
@@ -74,8 +98,9 @@ export function useRefreshIngest() {
 }
 
 /**
- * Her yeni toplama turundan sonra (lastRunAt değişti ya da graf hazır hâle geldi) harita ve kritiklik
- * yeniden çekilir; böylece yeni tur sayfa yenilenmeden görünür.
+ * Her yeni toplama turundan sonra (lastRunAt değişti ya da graf hazır hâle geldi) harita, kritiklik,
+ * etki ve servis detayı yeniden çekilir; böylece yeni tur (ör. bir kenarın kesinleşmesi) sayfa
+ * yenilenmeden görünür.
  */
 export function useRefetchOnNewIngestRun(status: IngestStatus | undefined) {
   const queryClient = useQueryClient();
@@ -89,6 +114,8 @@ export function useRefetchOnNewIngestRun(status: IngestStatus | undefined) {
     if (before.lastRunAt !== status.lastRunAt || (!before.graphReady && status.graphReady)) {
       void queryClient.invalidateQueries({ queryKey: ['graph'] });
       void queryClient.invalidateQueries({ queryKey: queryKeys.criticality() });
+      void queryClient.invalidateQueries({ queryKey: ['impact'] });
+      void queryClient.invalidateQueries({ queryKey: ['service'] });
     }
   }, [status, queryClient]);
 }

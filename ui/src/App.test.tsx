@@ -1,9 +1,12 @@
-import { screen, within } from '@testing-library/react';
+import { act, fireEvent, screen, waitFor, within } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 import { App } from './App';
 import { createHttpClient } from './api/client';
 import { createMockClient } from './api/mock';
 import { examples } from './api/mock';
+import { lastCy } from './test/cytoscapeHeadless';
+import { createFakeClient } from './test/fakeClient';
+import { notificationImpact } from './test/fixtures';
 import { renderWithProviders } from './test/render';
 
 describe('App (mock mod)', () => {
@@ -29,6 +32,74 @@ describe('App (mock mod)', () => {
   it('tema anahtarı erişilebilir adla görünür', () => {
     renderWithProviders(<App />);
     expect(screen.getByRole('button', { name: /temaya geç/ })).toBeInTheDocument();
+  });
+});
+
+describe('App (servis seçimi ve etki boyama)', () => {
+  async function renderAndSelect(service: string, client = createFakeClient()) {
+    renderWithProviders(<App />, { client });
+    await screen.findByTestId('graph-summary');
+    act(() => {
+      lastCy().getElementById(service).emit('tap');
+    });
+    return client;
+  }
+
+  const sidePanel = () => screen.getByRole('complementary', { name: 'Servis ayrıntıları' });
+
+  it('seçim yokken harita lejantı risk modundadır', async () => {
+    renderWithProviders(<App />, { client: createFakeClient() });
+    await screen.findByTestId('graph-summary');
+    expect(screen.getByRole('list', { name: 'Harita lejantı: risk modu' })).toBeInTheDocument();
+  });
+
+  it('account seçilince 6 servis boyanır, panel risk seviyesini gösterir, lejant etki moduna geçer', async () => {
+    const client = await renderAndSelect('account');
+
+    expect(await within(sidePanel()).findByText('Yüksek risk')).toBeInTheDocument();
+    expect(client.getImpact).toHaveBeenCalledWith({ service: 'account' });
+    await waitFor(() => expect(lastCy().nodes('.impact-direct, .impact-indirect')).toHaveLength(6));
+    expect(lastCy().getElementById('account').hasClass('impact-changed')).toBe(true);
+    expect(screen.getByRole('list', { name: 'Harita lejantı: etki modu' })).toBeInTheDocument();
+  });
+
+  it('notification seçilince etkilenenler potansiyel sınıfında boyanır', async () => {
+    const client = createFakeClient({ getImpact: vi.fn().mockResolvedValue(notificationImpact) });
+    await renderAndSelect('notification', client);
+
+    await waitFor(() => expect(lastCy().nodes('.impact-potential')).toHaveLength(3));
+    expect(lastCy().nodes('.impact-direct, .impact-indirect')).toHaveLength(0);
+  });
+
+  it('derinlik değişince etki yeni derinlikle yeniden istenir', async () => {
+    const client = await renderAndSelect('account');
+    const select = await within(sidePanel()).findByRole('combobox', { name: 'Derinlik' });
+
+    fireEvent.change(select, { target: { value: '2' } });
+
+    await waitFor(() => expect(client.getImpact).toHaveBeenCalledWith({ service: 'account', depth: 2 }));
+  });
+
+  it('boş alana tıklayınca seçim kalkar ve harita risk moduna döner', async () => {
+    await renderAndSelect('account');
+    await within(sidePanel()).findByText('Yüksek risk');
+
+    act(() => {
+      lastCy().emit('tap');
+    });
+
+    expect(sidePanel()).toHaveTextContent('bir servis seçin');
+    expect(lastCy().nodes('.impact-changed, .impact-direct, .impact-none')).toHaveLength(0);
+    expect(screen.getByRole('list', { name: 'Harita lejantı: risk modu' })).toBeInTheDocument();
+  });
+
+  it('Esc seçimi kaldırır', async () => {
+    await renderAndSelect('account');
+    await within(sidePanel()).findByText('Yüksek risk');
+
+    fireEvent.keyDown(document.body, { key: 'Escape' });
+
+    expect(sidePanel()).toHaveTextContent('bir servis seçin');
   });
 });
 

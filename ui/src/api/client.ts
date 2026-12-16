@@ -1,4 +1,5 @@
 import type {
+  AnalysisConfig,
   ApiError,
   CriticalityResponse,
   GraphParams,
@@ -6,6 +7,7 @@ import type {
   ImpactParams,
   ImpactResponse,
   IngestStatus,
+  ServiceDetail,
 } from './types';
 import { ApiRequestError } from './errors';
 
@@ -23,6 +25,8 @@ export interface ApiClient {
   readonly mode: ApiMode;
   getGraph(params?: GraphParams): Promise<GraphResponse>;
   getImpact(params: ImpactParams): Promise<ImpactResponse>;
+  getServiceDetail(name: string): Promise<ServiceDetail>;
+  getConfig(): Promise<AnalysisConfig>;
   getCriticality(): Promise<CriticalityResponse>;
   getIngestStatus(): Promise<IngestStatus>;
   /** POST /ingest/refresh: 202'de çözülür, tur sürüyorsa 409 INGEST_RUNNING ile reddedilir. */
@@ -98,6 +102,8 @@ export function createHttpClient(baseUrl: string, fetchImpl: typeof fetch = fetc
     mode: 'real',
     getGraph: (params = {}) => get<GraphResponse>(`/graph${toQuery({ ...params })}`),
     getImpact: (params) => get<ImpactResponse>(`/impact${toQuery({ ...params })}`),
+    getServiceDetail: (name) => get<ServiceDetail>(`/services/${encodeURIComponent(name)}`),
+    getConfig: () => get<AnalysisConfig>('/config'),
     getCriticality: () => get<CriticalityResponse>('/criticality'),
     getIngestStatus: () => get<IngestStatus>('/ingest/status'),
     refreshIngest: async () => {
@@ -116,6 +122,8 @@ function createLazyMockClient(loadMock: () => Promise<MockModule>): ApiClient {
     mode: 'mock',
     getGraph: (params) => load().then((c) => c.getGraph(params)),
     getImpact: (params) => load().then((c) => c.getImpact(params)),
+    getServiceDetail: (name) => load().then((c) => c.getServiceDetail(name)),
+    getConfig: () => load().then((c) => c.getConfig()),
     getCriticality: () => load().then((c) => c.getCriticality()),
     getIngestStatus: () => load().then((c) => c.getIngestStatus()),
     refreshIngest: () => load().then((c) => c.refreshIngest()),
