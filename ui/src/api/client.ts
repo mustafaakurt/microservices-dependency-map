@@ -2,6 +2,7 @@ import type {
   AnalysisConfig,
   ApiError,
   CriticalityResponse,
+  CyclesResponse,
   GraphParams,
   GraphResponse,
   ImpactParams,
@@ -28,6 +29,7 @@ export interface ApiClient {
   getServiceDetail(name: string): Promise<ServiceDetail>;
   getConfig(): Promise<AnalysisConfig>;
   getCriticality(): Promise<CriticalityResponse>;
+  getCycles(): Promise<CyclesResponse>;
   getIngestStatus(): Promise<IngestStatus>;
   /** POST /ingest/refresh: 202'de çözülür, tur sürüyorsa 409 INGEST_RUNNING ile reddedilir. */
   refreshIngest(): Promise<void>;
@@ -105,6 +107,7 @@ export function createHttpClient(baseUrl: string, fetchImpl: typeof fetch = fetc
     getServiceDetail: (name) => get<ServiceDetail>(`/services/${encodeURIComponent(name)}`),
     getConfig: () => get<AnalysisConfig>('/config'),
     getCriticality: () => get<CriticalityResponse>('/criticality'),
+    getCycles: () => get<CyclesResponse>('/cycles'),
     getIngestStatus: () => get<IngestStatus>('/ingest/status'),
     refreshIngest: async () => {
       await send('/ingest/refresh', 'POST');
@@ -125,6 +128,7 @@ function createLazyMockClient(loadMock: () => Promise<MockModule>): ApiClient {
     getServiceDetail: (name) => load().then((c) => c.getServiceDetail(name)),
     getConfig: () => load().then((c) => c.getConfig()),
     getCriticality: () => load().then((c) => c.getCriticality()),
+    getCycles: () => load().then((c) => c.getCycles()),
     getIngestStatus: () => load().then((c) => c.getIngestStatus()),
     refreshIngest: () => load().then((c) => c.refreshIngest()),
   };

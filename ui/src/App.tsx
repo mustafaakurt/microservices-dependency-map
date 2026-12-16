@@ -1,8 +1,10 @@
 import { AppShell, Badge, Box, Group, Title } from '@mantine/core';
+import { useSessionStorage } from '@mantine/hooks';
 import { useCallback, useEffect, useState } from 'react';
 import { useApiClient } from './api/ApiClientContext';
 import { impactParamsFor, useImpact } from './api/queries';
 import { IngestStatusIndicator } from './components/IngestStatusIndicator';
+import { BOTTOM_PANEL_ID, BottomPanel } from './layout/BottomPanel';
 import { ColorSchemeToggle } from './layout/ColorSchemeToggle';
 import { MapArea } from './layout/MapArea';
 import { SidePanel } from './layout/SidePanel';
@@ -15,6 +17,12 @@ export function App() {
   // Derinlik servisler arasında korunur; seçilmediyse platform varsayılanı kullanılır.
   const [depth, setDepth] = useState<number | undefined>(undefined);
   const clearSelection = useCallback(() => setSelected(null), []);
+  // Alt panel (kritiklik tablosu) açık/kapalı durumu sekme oturumu boyunca korunur.
+  const [bottomOpen, setBottomOpen] = useSessionStorage<boolean>({
+    key: 'depmap.bottomPanelOpen',
+    defaultValue: false,
+    getInitialValueInEffect: false,
+  });
 
   // Yan panel aynı sorguyu kullanır; TanStack Query önbelleği sayesinde istek bir kez gider.
   const impact = useImpact(selected === null ? null : impactParamsFor(selected, depth));
@@ -51,22 +59,34 @@ export function App() {
       </AppShell.Header>
 
       <AppShell.Main>
-        {/* Açılışta yalnızca harita tam genişliktedir. Servis seçilince ayrıntı paneli sağda açılır ve
-            haritayı kapatmadan daraltır; harita ResizeObserver ile yeniden sığar. Kritiklik tablosu F4'te gelir. */}
+        {/* Açılışta yalnızca harita tam genişliktedir. Servis seçilince ayrıntı paneli sağda açılır, kritiklik
+            tablosu açılınca haritanın altına yerleşir; ikisi de haritayı kapatmadan daraltır ve harita
+            ResizeObserver ile yeniden sığar. Yan panel iki satırı da kaplar. */}
         <Box
           style={{
             display: 'grid',
             gap: 'var(--mantine-spacing-md)',
             gridTemplateColumns: selected === null ? 'minmax(0, 1fr)' : `minmax(0, 1fr) ${SIDE_PANEL_WIDTH}px`,
+            gridTemplateRows: bottomOpen ? 'minmax(0, 1fr) minmax(0, 1fr)' : 'minmax(0, 1fr)',
             height: 'calc(100dvh - 56px - 2 * var(--mantine-spacing-md))',
             minHeight: 480,
           }}
         >
-          <Box style={{ minHeight: 0, minWidth: 0 }}>
-            <MapArea impact={mapImpact} onServiceSelect={setSelected} onClearSelection={clearSelection} />
+          <Box style={{ minHeight: 0, minWidth: 0, gridColumn: 1, gridRow: 1 }}>
+            <MapArea
+              impact={mapImpact}
+              onServiceSelect={setSelected}
+              onClearSelection={clearSelection}
+              tablePanel={{ open: bottomOpen, controls: BOTTOM_PANEL_ID, onToggle: () => setBottomOpen((o) => !o) }}
+            />
           </Box>
+          {bottomOpen ? (
+            <Box style={{ minHeight: 0, minWidth: 0, gridColumn: 1, gridRow: 2 }}>
+              <BottomPanel selected={selected} onSelect={setSelected} onClose={() => setBottomOpen(false)} />
+            </Box>
+          ) : null}
           {selected !== null ? (
-            <Box style={{ minHeight: 0 }}>
+            <Box style={{ minHeight: 0, gridColumn: 2, gridRow: '1 / -1' }}>
               <SidePanel service={selected} depth={depth} onDepthChange={setDepth} onClear={clearSelection} />
             </Box>
           ) : null}

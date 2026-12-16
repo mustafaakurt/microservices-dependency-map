@@ -58,8 +58,8 @@ describe('CriticalityTable', () => {
     expect(serviceOrder()[0]).toBe('notification');
   });
 
-  it('varsayılan sütunlar görünür, fanOut, betweenness ve callVolume ayrıntı anahtarıyla açılır', () => {
-    renderTable();
+  it('varsayılan sütunlar görünür, fanOut, betweenness ve callVolume yalnızca ayrıntı modunda', () => {
+    const { rerender } = renderTable();
 
     for (const name of ['Sıra', 'Servis', 'Risk', 'Kesin etki', 'Potansiyel etki', 'Fan-in', 'Ekip', 'İşaretler']) {
       expect(screen.getByRole('columnheader', { name: new RegExp(name) })).toBeInTheDocument();
@@ -68,7 +68,9 @@ describe('CriticalityTable', () => {
     expect(screen.queryByRole('columnheader', { name: /Aracılık/ })).not.toBeInTheDocument();
     expect(screen.queryByRole('columnheader', { name: /Çağrı hacmi/ })).not.toBeInTheDocument();
 
-    fireEvent.click(screen.getByRole('switch', { name: 'Ayrıntılı sütunlar' }));
+    rerender(
+      <CriticalityTable rows={rows} cycles={examples.cycles} selected={null} onSelect={() => {}} showDetails />,
+    );
 
     expect(screen.getByRole('columnheader', { name: /Fan-out/ })).toBeInTheDocument();
     expect(screen.getByRole('columnheader', { name: /Aracılık/ })).toBeInTheDocument();
@@ -96,7 +98,7 @@ describe('CriticalityTable', () => {
   it('döngü rozeti /cycles verisinden döngünün üyelerini söyler', () => {
     renderTable();
 
-    expect(within(rowOf('account')).getByText('Döngü')).toHaveAttribute(
+    expect(within(rowOf('account')).getByText('Döngü').closest('.mantine-Badge-root')).toHaveAttribute(
       'title',
       expect.stringContaining('account, customer'),
     );

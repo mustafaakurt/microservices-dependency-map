@@ -1,4 +1,4 @@
-import { Group, Paper, Stack, Text, Title } from '@mantine/core';
+import { Button, Group, Paper, Stack, Text, Title } from '@mantine/core';
 import { useGraph } from '../api/queries';
 import type { ImpactResponse } from '../api/types';
 import { EmptyState, LoadingState } from '../components/AreaStates';
@@ -11,9 +11,11 @@ export interface MapAreaProps {
   impact?: ImpactResponse | null;
   onServiceSelect?: (serviceId: string) => void;
   onClearSelection?: () => void;
+  /** Verilirse başlıkta kritiklik tablosunu açıp kapatan düğme gösterilir. */
+  tablePanel?: { open: boolean; controls: string; onToggle: () => void };
 }
 
-export function MapArea({ impact = null, onServiceSelect, onClearSelection }: MapAreaProps) {
+export function MapArea({ impact = null, onServiceSelect, onClearSelection, tablePanel }: MapAreaProps) {
   const graph = useGraph();
 
   let body;
@@ -41,11 +43,24 @@ export function MapArea({ impact = null, onServiceSelect, onClearSelection }: Ma
           <Title order={2} size="h5" style={{ whiteSpace: 'nowrap' }}>
             Bağımlılık haritası
           </Title>
-          {graph.data && (
-            <Text size="sm" c="dimmed" data-testid="graph-summary" style={{ whiteSpace: 'nowrap' }}>
-              {graph.data.nodes.length} servis, {graph.data.edges.length} bağımlılık
-            </Text>
-          )}
+          <Group gap="sm" wrap="nowrap">
+            {graph.data && (
+              <Text size="sm" c="dimmed" data-testid="graph-summary" style={{ whiteSpace: 'nowrap' }}>
+                {graph.data.nodes.length} servis, {graph.data.edges.length} bağımlılık
+              </Text>
+            )}
+            {tablePanel ? (
+              <Button
+                size="xs"
+                variant={tablePanel.open ? 'filled' : 'default'}
+                aria-expanded={tablePanel.open}
+                aria-controls={tablePanel.controls}
+                onClick={tablePanel.onToggle}
+              >
+                Kritiklik tablosu
+              </Button>
+            ) : null}
+          </Group>
         </Group>
         {graph.data && graph.data.nodes.length > 0 ? <MapLegend mode={impact ? 'impact' : 'risk'} /> : null}
         <div style={{ flex: 1, minHeight: 0 }}>{body}</div>

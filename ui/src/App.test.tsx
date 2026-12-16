@@ -170,6 +170,7 @@ describe('App (kritiklik tablosu alt paneli)', () => {
     fireEvent.click(toggle());
     expect(toggle()).toHaveAttribute('aria-expanded', 'true');
     expect(await screen.findByRole('region', { name: 'Kritiklik tablosu' })).toBeInTheDocument();
+    await screen.findByRole('table', { name: 'Kritiklik sıralaması' });
     expect(within(table()).getAllByRole('row')[1]).toHaveAttribute('data-service', 'account');
 
     fireEvent.click(toggle());
@@ -182,6 +183,17 @@ describe('App (kritiklik tablosu alt paneli)', () => {
 
     expect(screen.getByRole('tab', { name: 'Kritiklik' })).toHaveAttribute('aria-selected', 'true');
     expect(screen.getByRole('tab', { name: /Ekipler/ })).toBeDisabled();
+  });
+
+  it('ayrıntılı sütunlar anahtarı fanOut, betweenness ve callVolume sütunlarını açar', async () => {
+    await openPanel();
+    expect(screen.queryByRole('columnheader', { name: /Fan-out/ })).not.toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole('switch', { name: 'Ayrıntılı sütunlar' }));
+
+    expect(screen.getByRole('columnheader', { name: /Fan-out/ })).toBeInTheDocument();
+    expect(screen.getByRole('columnheader', { name: /Aracılık/ })).toBeInTheDocument();
+    expect(screen.getByRole('columnheader', { name: /Çağrı hacmi/ })).toBeInTheDocument();
   });
 
   it('açık/kapalı durumu oturum içinde korunur', async () => {
