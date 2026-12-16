@@ -1,6 +1,8 @@
 import { CloseButton, Group, Paper, Switch, Tabs } from '@mantine/core';
 import { useState } from 'react';
+import type { Team } from '../api/types';
 import { CriticalityArea } from './CriticalityArea';
+import { TeamsArea } from './TeamsArea';
 
 export const BOTTOM_PANEL_ID = 'alt-panel';
 
@@ -10,14 +12,17 @@ export interface BottomPanelProps {
   selected: string | null;
   onSelect: (service: string) => void;
   onClose: () => void;
+  /** Haritada vurgulanan ekibin adı (Ekipler sekmesi). */
+  highlightedTeam: string | null;
+  onTeamToggle: (team: Team) => void;
 }
 
 /**
- * Haritanın altında açılan katlanabilir panel. Sekmeler sabittir; "Ekipler" sekmesinin içeriği
- * ayrı bir işte (F5) gelir, o zamana kadar devre dışıdır. Sekmeye özgü denetimler (ör. ayrıntılı
+ * Haritanın altında açılan katlanabilir panel: kritiklik sıralaması ve tüm ekiplerin genel görünümü.
+ * Sekmeye özgü denetimler (ör. ayrıntılı
  * sütunlar) tablo satırlarına yer kalsın diye sekme satırında durur.
  */
-export function BottomPanel({ selected, onSelect, onClose }: BottomPanelProps) {
+export function BottomPanel({ selected, onSelect, onClose, highlightedTeam, onTeamToggle }: BottomPanelProps) {
   const [tab, setTab] = useState<PanelTab>('criticality');
   const [showDetails, setShowDetails] = useState(false);
 
@@ -33,9 +38,7 @@ export function BottomPanel({ selected, onSelect, onClose }: BottomPanelProps) {
         <Group justify="space-between" wrap="nowrap" gap="sm">
           <Tabs.List style={{ flex: 1 }}>
             <Tabs.Tab value="criticality">Kritiklik</Tabs.Tab>
-            <Tabs.Tab value="teams" disabled title="Ekipler görünümü bir sonraki sürümde gelecek">
-              Ekipler
-            </Tabs.Tab>
+            <Tabs.Tab value="teams">Ekipler</Tabs.Tab>
           </Tabs.List>
           {tab === 'criticality' ? (
             <Switch
@@ -50,9 +53,8 @@ export function BottomPanel({ selected, onSelect, onClose }: BottomPanelProps) {
         <Tabs.Panel value="criticality" pt={4} style={{ flex: 1, minHeight: 0 }}>
           <CriticalityArea selected={selected} onSelect={onSelect} showDetails={showDetails} />
         </Tabs.Panel>
-        {/* F5: ekip görünümü bu panelin içeriği olarak gelir. */}
         <Tabs.Panel value="teams" pt={4} style={{ flex: 1, minHeight: 0 }}>
-          {null}
+          <TeamsArea highlightedTeam={highlightedTeam} onTeamToggle={onTeamToggle} onSelect={onSelect} />
         </Tabs.Panel>
       </Tabs>
     </Paper>

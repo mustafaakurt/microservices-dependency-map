@@ -118,6 +118,15 @@ describe('createHttpClient', () => {
     ]);
   });
 
+  it('ekipler için /teams çağrılır', async () => {
+    const fetchMock = vi.fn().mockImplementation(() => Promise.resolve(jsonResponse([], 200)));
+    const client = createHttpClient('http://api.test/api/v1', fetchMock);
+
+    await client.getTeams();
+
+    expect(fetchMock.mock.calls.map((call) => call[0])).toEqual(['http://api.test/api/v1/teams']);
+  });
+
   it('POST /ingest/refresh 202 dönünce çözülür', async () => {
     const fetchMock = vi.fn().mockResolvedValue(new Response(null, { status: 202 }));
     const client = createHttpClient('http://api.test/api/v1', fetchMock);

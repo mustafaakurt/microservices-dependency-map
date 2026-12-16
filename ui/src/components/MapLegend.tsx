@@ -13,7 +13,7 @@ import {
   type SemanticKey,
 } from '../theme/semantics';
 
-export type MapMode = 'risk' | 'impact';
+export type MapMode = 'risk' | 'impact' | 'team';
 
 // Lejant yalnızca haritanın o moddaki görsel anlamlarını listeler; haritada karşılığı olmayan öğe yoktur.
 // Örnek şekiller haritadaki çizimle aynı renk ve çizgi stilini kullanır.
@@ -114,13 +114,34 @@ function impactItems(scheme: ColorScheme): LegendItem[] {
   ];
 }
 
-export function MapLegend({ mode }: { mode: MapMode }) {
+/** Ekip modunda düğümler risk dolgusunu korur; lejant hangi ekibin vurgulandığını ve soluk düğümleri ekler. */
+function teamItems(scheme: ColorScheme, team: string): LegendItem[] {
+  const n = (key: keyof typeof mapNeutralColors) => mapNeutralColors[key][scheme];
+  return [
+    {
+      label: `Ekip: ${team}`,
+      description: 'Vurgulu düğümler bu ekibin servisleridir; tekrar tıklama veya Esc vurguyu kaldırır',
+      sample: <NodeSample fill={n('labelBackground')} border={n('nodeBorder')} borderWidth={2} />,
+    },
+    ...riskItems(scheme),
+    {
+      label: 'Ekip dışı',
+      description: 'Soluk: vurgulanan ekibe ait olmayan servis ve bağımlılık',
+      sample: <NodeSample fill={n('unaffected')} border={n('unaffected')} opacity={0.4} />,
+    },
+  ];
+}
+
+const MODE_LABELS: Record<MapMode, string> = { risk: 'risk modu', impact: 'etki modu', team: 'ekip modu' };
+
+export function MapLegend({ mode, team }: { mode: MapMode; team?: string }) {
   const scheme = useComputedColorScheme('light');
-  const items = mode === 'risk' ? riskItems(scheme) : impactItems(scheme);
+  const items =
+    mode === 'impact' ? impactItems(scheme) : mode === 'team' ? teamItems(scheme, team ?? '') : riskItems(scheme);
   return (
     <Group
       component="ul"
-      aria-label={`Harita lejantı: ${mode === 'risk' ? 'risk modu' : 'etki modu'}`}
+      aria-label={`Harita lejantı: ${MODE_LABELS[mode]}`}
       gap="sm"
       m={0}
       p={0}
@@ -129,7 +150,9 @@ export function MapLegend({ mode }: { mode: MapMode }) {
       {items.map((item) => (
         <Group component="li" key={item.label} gap={4} wrap="nowrap" title={item.description}>
           {item.sample}
-          <Text size="xs">{item.label}</Text>
+          <Text size="xs" fw={mode === 'team' && item === items[0] ? 700 : undefined}>
+            {item.label}
+          </Text>
         </Group>
       ))}
     </Group>

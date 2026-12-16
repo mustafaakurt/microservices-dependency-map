@@ -22,4 +22,9 @@ describe('MapLegend', () => {
     renderWithProviders(<MapLegend mode="impact" />);
     expect(items('etki modu')).toEqual(IMPACT_ITEMS);
   });
+
+  it('ekip modunda ekip adını, risk anlamlarını ve soluk "Ekip dışı" öğesini listeler', () => {
+    renderWithProviders(<MapLegend mode="team" team="Hesap Ekibi" />);
+    expect(items('ekip modu')).toEqual(['Ekip: Hesap Ekibi', ...RISK_ITEMS, 'Ekip dışı']);
+  });
 });

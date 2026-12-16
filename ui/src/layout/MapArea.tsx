@@ -13,10 +13,19 @@ export interface MapAreaProps {
   onClearSelection?: () => void;
   /** Verilirse başlıkta kritiklik tablosunu açıp kapatan düğme gösterilir. */
   tablePanel?: { open: boolean; controls: string; onToggle: () => void };
+  /** Ekipler sekmesinden vurgulanan ekip; etki modu yokken harita ve lejant ekip modundadır. */
+  teamHighlight?: { team: string; services: ReadonlySet<string> } | null;
 }
 
-export function MapArea({ impact = null, onServiceSelect, onClearSelection, tablePanel }: MapAreaProps) {
+export function MapArea({
+  impact = null,
+  onServiceSelect,
+  onClearSelection,
+  tablePanel,
+  teamHighlight = null,
+}: MapAreaProps) {
   const graph = useGraph();
+  const team = impact ? null : teamHighlight;
 
   let body;
   if (graph.isPending) {
@@ -32,6 +41,7 @@ export function MapArea({ impact = null, onServiceSelect, onClearSelection, tabl
         impact={impact}
         onNodeSelect={onServiceSelect}
         onBackgroundSelect={onClearSelection}
+        teamServices={team?.services ?? null}
       />
     );
   }
@@ -62,7 +72,9 @@ export function MapArea({ impact = null, onServiceSelect, onClearSelection, tabl
             ) : null}
           </Group>
         </Group>
-        {graph.data && graph.data.nodes.length > 0 ? <MapLegend mode={impact ? 'impact' : 'risk'} /> : null}
+        {graph.data && graph.data.nodes.length > 0 ? (
+          <MapLegend mode={impact ? 'impact' : team ? 'team' : 'risk'} team={team?.team} />
+        ) : null}
         <div style={{ flex: 1, minHeight: 0 }}>{body}</div>
       </Stack>
     </Paper>

@@ -1,8 +1,9 @@
 import { AppShell, Badge, Box, Group, Title } from '@mantine/core';
 import { useSessionStorage } from '@mantine/hooks';
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useApiClient } from './api/ApiClientContext';
 import { impactParamsFor, useImpact } from './api/queries';
+import type { Team } from './api/types';
 import { IngestStatusIndicator } from './components/IngestStatusIndicator';
 import { BOTTOM_PANEL_ID, BottomPanel } from './layout/BottomPanel';
 import { ColorSchemeToggle } from './layout/ColorSchemeToggle';
@@ -13,10 +14,25 @@ const SIDE_PANEL_WIDTH = 400;
 
 export function App() {
   const { mode } = useApiClient();
-  const [selected, setSelected] = useState<string | null>(null);
+  const [selected, setSelectedState] = useState<string | null>(null);
+  // Haritanın üçüncü durumu: Ekipler sekmesinden seçilen ekibin servisleri vurgulanır. Servis seçimi
+  // (etki modu) ile birlikte olamaz; biri açılınca diğeri kapanır.
+  const [highlightedTeam, setHighlightedTeam] = useState<Team | null>(null);
   // Derinlik servisler arasında korunur; seçilmediyse platform varsayılanı kullanılır.
   const [depth, setDepth] = useState<number | undefined>(undefined);
-  const clearSelection = useCallback(() => setSelected(null), []);
+  const selectService = useCallback((service: string) => {
+    setHighlightedTeam(null);
+    setSelectedState(service);
+  }, []);
+  const clearSelection = useCallback(() => setSelectedState(null), []);
+  const toggleTeam = useCallback((team: Team) => {
+    setSelectedState(null);
+    setHighlightedTeam((current) => (current?.team === team.team && current.contact === team.contact ? null : team));
+  }, []);
+  const teamHighlight = useMemo(
+    () => (highlightedTeam ? { team: highlightedTeam.team, services: new Set(highlightedTeam.services) } : null),
+    [highlightedTeam],
+  );
   // Alt panel (kritiklik tablosu) açık/kapalı durumu sekme oturumu boyunca korunur.
   const [bottomOpen, setBottomOpen] = useSessionStorage<boolean>({
     key: 'depmap.bottomPanelOpen',
@@ -24,18 +40,31 @@ export function App() {
     getInitialValueInEffect: false,
   });
 
+  // Ekip vurgusu Ekipler sekmesine bağlıdır; panel kapanınca görünmeyen bir vurgu haritada kalmaz.
+  const closeBottomPanel = useCallback(() => {
+    setBottomOpen(false);
+    setHighlightedTeam(null);
+  }, [setBottomOpen]);
+  const toggleBottomPanel = useCallback(() => {
+    if (bottomOpen) closeBottomPanel();
+    else setBottomOpen(true);
+  }, [bottomOpen, closeBottomPanel, setBottomOpen]);
+
   // Yan panel aynı sorguyu kullanır; TanStack Query önbelleği sayesinde istek bir kez gider.
   const impact = useImpact(selected === null ? null : impactParamsFor(selected, depth));
   const mapImpact = impact.data && impact.data.service === selected ? impact.data : null;
 
   useEffect(() => {
-    if (selected === null) return;
+    if (selected === null && highlightedTeam === null) return;
     const onKeyDown = (event: KeyboardEvent) => {
-      if (event.key === 'Escape' && !event.defaultPrevented) clearSelection();
+      if (event.key === 'Escape' && !event.defaultPrevented) {
+        clearSelection();
+        setHighlightedTeam(null);
+      }
     };
     document.addEventListener('keydown', onKeyDown);
     return () => document.removeEventListener('keydown', onKeyDown);
-  }, [selected, clearSelection]);
+  }, [selected, highlightedTeam, clearSelection]);
 
   return (
     <AppShell header={{ height: 56 }} padding="md">
@@ -75,14 +104,21 @@ export function App() {
           <Box style={{ minHeight: 0, minWidth: 0, gridColumn: 1, gridRow: 1 }}>
             <MapArea
               impact={mapImpact}
-              onServiceSelect={setSelected}
+              onServiceSelect={selectService}
               onClearSelection={clearSelection}
-              tablePanel={{ open: bottomOpen, controls: BOTTOM_PANEL_ID, onToggle: () => setBottomOpen((o) => !o) }}
+              tablePanel={{ open: bottomOpen, controls: BOTTOM_PANEL_ID, onToggle: toggleBottomPanel }}
+              teamHighlight={teamHighlight}
             />
           </Box>
           {bottomOpen ? (
             <Box style={{ minHeight: 0, minWidth: 0, gridColumn: 1, gridRow: 2 }}>
-              <BottomPanel selected={selected} onSelect={setSelected} onClose={() => setBottomOpen(false)} />
+              <BottomPanel
+                selected={selected}
+                onSelect={selectService}
+                onClose={closeBottomPanel}
+                highlightedTeam={highlightedTeam?.team ?? null}
+                onTeamToggle={toggleTeam}
+              />
             </Box>
           ) : null}
           {selected !== null ? (

@@ -149,5 +149,8 @@ export function buildMapStyles(scheme: ColorScheme): StylesheetJson {
     },
     { selector: 'edge.impact-path', style: { opacity: 1, 'z-index': 10 } },
     { selector: 'edge.impact-none', style: { opacity: FADED_OPACITY } },
+    // Ekip vurgusu: üyeler risk dolgusunu korur (yeni renk anlamı yok), ekip dışı soluklaşır.
+    { selector: 'node.team-none', style: { opacity: FADED_OPACITY } },
+    { selector: 'edge.team-none', style: { opacity: FADED_OPACITY } },
   ];
 }

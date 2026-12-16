@@ -89,6 +89,38 @@ describe('DependencyMap', () => {
     });
   });
 
+  describe('ekip vurgusu', () => {
+    const hesap = new Set(['account', 'core-banking', 'ledger']);
+
+    it('ekip servisleri team-member, diğer düğümler team-none sınıfı alır; etki sınıfı yoktur', () => {
+      renderWithProviders(<DependencyMap graph={examples.graph} teamServices={hesap} />);
+      const cy = lastCy();
+
+      expect(cy.nodes('.team-member').map((n) => n.id()).sort()).toEqual(['account', 'core-banking', 'ledger']);
+      expect(cy.nodes('.team-none')).toHaveLength(5);
+      expect(cy.elements(IMPACT_CLASSES.map((c) => `.${c}`).join(','))).toHaveLength(0);
+    });
+
+    it('iki ucu da ekipte olan kenar soluklaşmaz, diğerleri soluklaşır', () => {
+      renderWithProviders(<DependencyMap graph={examples.graph} teamServices={hesap} />);
+      const cy = lastCy();
+
+      cy.edges().forEach((edge) => {
+        const inside = hesap.has(edge.source().id()) && hesap.has(edge.target().id());
+        expect(edge.hasClass('team-none')).toBe(!inside);
+      });
+    });
+
+    it('vurgu kalkınca sınıflar temizlenir, harita yeniden kurulmaz', () => {
+      const { rerender } = renderWithProviders(<DependencyMap graph={examples.graph} teamServices={hesap} />);
+      const cy = lastCy();
+      rerender(<DependencyMap graph={examples.graph} teamServices={null} />);
+
+      expect(lastCy()).toBe(cy);
+      expect(cy.elements('.team-member, .team-none')).toHaveLength(0);
+    });
+  });
+
   describe('yeni veri (yeni toplama turu)', () => {
     const positions = () =>
       Object.fromEntries(lastCy().nodes().map((n) => [n.id(), { ...n.position() }]));
