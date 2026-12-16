@@ -76,8 +76,8 @@ export function semanticColor(key: SemanticKey, scheme: ColorScheme): string {
   return semantics[key].color[scheme];
 }
 
-// Harita renkleri. Etki anlamlarından (yukarıdaki sözlük) ayrı tutulur: risk seviyesi düğüm
-// dolgusudur, etki boyaması ileride vurgu olarak bunun üzerine gelir.
+// Harita renkleri. Etki anlamlarından (yukarıdaki sözlük) ayrı tutulur: seçim yokken düğüm dolgusu
+// risk seviyesidir; bir servis seçilince dolgu yukarıdaki etki anlamlarına geçer (iki mod).
 
 /** Düğüm dolgusu: risk seviyesi. Etiket düğümün altında durduğu için dolgu metin taşımaz. */
 export const riskLevelColors: Record<RiskLevel, Record<ColorScheme, string>> = {
@@ -90,6 +90,13 @@ export function riskLevelColor(level: RiskLevel, scheme: ColorScheme): string {
   return riskLevelColors[level][scheme];
 }
 
+/** Risk seviyesi API'de kod olarak gelir (YUKSEK...); arayüzde bu metin ve rozet rengiyle gösterilir. */
+export const riskLevelBadges: Record<RiskLevel, { text: string; mantineColor: string }> = {
+  YUKSEK: { text: 'Yüksek risk', mantineColor: 'red' },
+  ORTA: { text: 'Orta risk', mantineColor: 'orange' },
+  DUSUK: { text: 'Düşük risk', mantineColor: 'green' },
+};
+
 /** Asenkron (Kafka, CONSUMES) kenar rengi; çizgi stili kesinliğe ayrılmıştır. */
 export const asyncEdge: Record<ColorScheme, string> = { light: '#3b5bdb', dark: '#91a7ff' };
 
@@ -97,10 +104,11 @@ export function asyncEdgeColor(scheme: ColorScheme): string {
   return asyncEdge[scheme];
 }
 
-/** Haritanın nötr renkleri: varsayılan kenar, etiket metni, düğüm çerçevesi. */
+/** Haritanın nötr renkleri: varsayılan kenar, etiket metni, düğüm çerçevesi, etkilenmeyen düğüm dolgusu. */
 export const mapNeutralColors = {
   edge: { light: '#868e96', dark: '#909296' },
   label: { light: '#212529', dark: '#e9ecef' },
   labelBackground: { light: '#ffffff', dark: '#1a1b1e' },
   nodeBorder: { light: '#495057', dark: '#c1c2c5' },
+  unaffected: { light: '#ced4da', dark: '#5c5f66' },
 } satisfies Record<string, Record<ColorScheme, string>>;

@@ -1,7 +1,8 @@
 import { AppShell, Badge, Box, Group, Title } from '@mantine/core';
+import { useCallback, useEffect, useState } from 'react';
 import { useApiClient } from './api/ApiClientContext';
+import { impactParamsFor, useImpact } from './api/queries';
 import { IngestStatusIndicator } from './components/IngestStatusIndicator';
-import { SemanticLegend } from './components/SemanticLegend';
 import { ColorSchemeToggle } from './layout/ColorSchemeToggle';
 import { CriticalityArea } from './layout/CriticalityArea';
 import { MapArea } from './layout/MapArea';
@@ -9,6 +10,24 @@ import { SidePanel } from './layout/SidePanel';
 
 export function App() {
   const { mode } = useApiClient();
+  const [selected, setSelected] = useState<string | null>(null);
+  // Derinlik servisler arasında korunur; seçilmediyse platform varsayılanı kullanılır.
+  const [depth, setDepth] = useState<number | undefined>(undefined);
+  const clearSelection = useCallback(() => setSelected(null), []);
+
+  // Yan panel aynı sorguyu kullanır; TanStack Query önbelleği sayesinde istek bir kez gider.
+  const impact = useImpact(selected === null ? null : impactParamsFor(selected, depth));
+  const mapImpact = impact.data && impact.data.service === selected ? impact.data : null;
+
+  useEffect(() => {
+    if (selected === null) return;
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape' && !event.defaultPrevented) clearSelection();
+    };
+    document.addEventListener('keydown', onKeyDown);
+    return () => document.removeEventListener('keydown', onKeyDown);
+  }, [selected, clearSelection]);
+
   return (
     <AppShell header={{ height: 56 }} padding="md">
       <AppShell.Header>
@@ -25,9 +44,6 @@ export function App() {
           </Group>
           <Group gap="md" wrap="nowrap">
             <IngestStatusIndicator />
-            <Box visibleFrom="md">
-              <SemanticLegend />
-            </Box>
             <ColorSchemeToggle />
           </Group>
         </Group>
@@ -38,17 +54,18 @@ export function App() {
           style={{
             display: 'grid',
             gap: 'var(--mantine-spacing-md)',
-            gridTemplateColumns: 'minmax(0, 1fr) 360px',
-            gridTemplateRows: 'minmax(420px, 3fr) minmax(220px, 2fr)',
+            gridTemplateColumns: 'minmax(0, 1fr) 380px',
+            gridTemplateRows: 'minmax(0, 3fr) minmax(0, 2fr)',
             gridTemplateAreas: '"map side" "table side"',
             height: 'calc(100dvh - 56px - 2 * var(--mantine-spacing-md))',
+            minHeight: 560,
           }}
         >
           <Box style={{ gridArea: 'map', minHeight: 0 }}>
-            <MapArea />
+            <MapArea impact={mapImpact} onServiceSelect={setSelected} onClearSelection={clearSelection} />
           </Box>
           <Box style={{ gridArea: 'side', minHeight: 0 }}>
-            <SidePanel />
+            <SidePanel service={selected} depth={depth} onDepthChange={setDepth} onClear={clearSelection} />
           </Box>
           <Box style={{ gridArea: 'table', minHeight: 0 }}>
             <CriticalityArea />

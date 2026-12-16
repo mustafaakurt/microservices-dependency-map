@@ -3,7 +3,8 @@
 import { describe, expect, it } from 'vitest';
 import { examples } from './mock';
 
-const { graph, impact, criticality, ingestStatus, ingestStatusInitial, cycles, teams, config } = examples;
+const { graph, impact, criticality, ingestStatus, ingestStatusInitial, cycles, teams, config, serviceDetail } =
+  examples;
 
 const RISK_LEVELS = ['YUKSEK', 'ORTA', 'DUSUK'];
 const CLASSES = ['KESIN', 'POTANSIYEL'];
@@ -57,6 +58,21 @@ describe('örnekler sözleşme alanlarını birebir taşır', () => {
         'strength', 'team', 'tier']);
       expect(row.class).toBe(row.strength >= 7 ? 'KESIN' : 'POTANSIYEL');
     }
+  });
+
+  it('service detail (biçim: docs/api-examples/README.md)', () => {
+    expect(keysOf(serviceDetail)).toEqual(['contact', 'dependents', 'dependsOn', 'domain', 'endpoints',
+      'external', 'metrics', 'name', 'riskLevel', 'riskScore', 'team', 'tier', 'topics']);
+    for (const dep of [...serviceDetail.dependsOn, ...serviceDetail.dependents]) {
+      expect(keysOf(dep)).toEqual(['class', 'confidence', 'service', 'sources', 'type', 'via']);
+      expect(CLASSES).toContain(dep.class);
+    }
+    for (const ep of serviceDetail.endpoints) {
+      expect(keysOf(ep)).toEqual(['callers', 'method', 'path']);
+    }
+    expect(keysOf(serviceDetail.topics)).toEqual(['consumes', 'publishes']);
+    expect(keysOf(serviceDetail.metrics)).toEqual(['callCount', 'errorRate', 'p95Ms']);
+    expect(serviceDetail.name).toBe(impact.service);
   });
 
   it('criticality', () => {

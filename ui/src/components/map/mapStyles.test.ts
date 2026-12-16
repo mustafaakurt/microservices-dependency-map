@@ -58,10 +58,55 @@ describe.each(['light', 'dark'] as const)('buildMapStyles (%s)', (scheme) => {
     expect(rule(rules, 'node.external').shape).toBe('hexagon');
   });
 
+  describe('etki modu (servis seçiliyken)', () => {
+    const index = (sel: string) => rules.findIndex((r) => r.selector === sel);
+
+    it.each([
+      ['node.impact-changed', 'changed'],
+      ['node.impact-direct', 'direct'],
+      ['node.impact-indirect', 'indirect'],
+      ['node.impact-potential', 'potential'],
+    ] as const)('%s dolgusu sözlükteki %s rengidir', (selector, key) => {
+      expect(rule(rules, selector)['background-color']).toBe(semanticColor(key, scheme));
+    });
+
+    it('etki dolgusu risk dolgusunu ezer (kural sırası risk kurallarından sonra)', () => {
+      const lastRisk = Math.max(...(['YUKSEK', 'ORTA', 'DUSUK'] as const).map((l) => index(`node[riskLevel = "${l}"]`)));
+      for (const sel of ['node.impact-changed', 'node.impact-direct', 'node.impact-indirect',
+        'node.impact-potential', 'node.impact-none']) {
+        expect(index(sel)).toBeGreaterThan(lastRisk);
+      }
+    });
+
+    it('potansiyel etki renge ek olarak kesikli kenarlıkla ayrılır; kesin etki düz', () => {
+      expect(rule(rules, 'node.impact-potential')['border-style']).toBe('dashed');
+      expect(rule(rules, 'node.impact-direct')['border-style']).toBe('solid');
+      expect(rule(rules, 'node.impact-indirect')['border-style']).toBe('solid');
+    });
+
+    it('değişen servis kalın kenarlıkla da ayrılır', () => {
+      expect(Number(rule(rules, 'node.impact-changed')['border-width'])).toBeGreaterThanOrEqual(4);
+    });
+
+    it('etkilenmeyen düğüm ve kenarlar soluklaşır, risk dolgusu nötre döner', () => {
+      const node = rule(rules, 'node.impact-none');
+      expect(Number(node.opacity)).toBeLessThan(0.5);
+      expect(node['background-color']).toBe(mapNeutralColors.unaffected[scheme]);
+      expect(Number(rule(rules, 'edge.impact-none').opacity)).toBeLessThan(0.5);
+    });
+
+    it('etki yolundaki kenarlar tam görünür ve öne alınır', () => {
+      const s = rule(rules, 'edge.impact-path');
+      expect(Number(s.opacity)).toBe(1);
+      expect(Number(s['z-index'])).toBeGreaterThan(0);
+    });
+  });
+
   it('stillerde sözlük dışı renk kodu yok', () => {
     const json = JSON.stringify(rules);
     const allowed = new Set<string>([
       asyncEdgeColor(scheme), semanticColor('cycle', scheme),
+      ...(['changed', 'direct', 'indirect', 'potential'] as const).map((k) => semanticColor(k, scheme)),
       ...(['YUKSEK', 'ORTA', 'DUSUK'] as const).map((l) => riskLevelColor(l, scheme)),
     ]);
     Object.values(mapNeutralColors).forEach((c) => allowed.add(c[scheme]));

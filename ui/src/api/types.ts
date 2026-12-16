@@ -1,6 +1,5 @@
 // REST API Sözleşmesi (docs/5. REST API Sözleşmesi.md) ile birebir tipler.
-// Sözleşmede yapısı tanımlı olmayan alanlar (services/{name} altındaki dependsOn, endpoints,
-// topics, metrics; cycles[].edges; /config) bilerek tiplenmedi: doküman güncellenince eklenecek.
+// Sözleşmede yapısı yazılmayan biçimler docs/api-examples/README.md'deki varsayımlara göre tiplenir.
 
 export type DependencyClass = 'KESIN' | 'POTANSIYEL';
 export type RiskLevel = 'YUKSEK' | 'ORTA' | 'DUSUK';
@@ -83,6 +82,36 @@ export interface ServiceSummary {
   external: boolean;
   riskScore: number;
   riskLevel: RiskLevel;
+}
+
+// GET /services/{name}
+// Sözleşme alanları sayar; eleman biçimleri docs/api-examples/README.md "Sözleşmede açık olan" bölümündedir.
+
+export interface ServiceDependency {
+  service: string;
+  type: string;
+  confidence: number;
+  class: DependencyClass;
+  sources: DataSource[];
+  /** CONSUMES ilişkisinde topic anahtarları; CALLS'ta boş liste. */
+  via: string[];
+}
+
+export interface ServiceEndpoint {
+  method: string;
+  path: string;
+  callers: string[];
+}
+
+export interface ServiceDetail extends Omit<ServiceSummary, 'name'> {
+  name: string;
+  contact: string;
+  dependsOn: ServiceDependency[];
+  dependents: ServiceDependency[];
+  endpoints: ServiceEndpoint[];
+  topics: { publishes: string[]; consumes: string[] };
+  /** Gelen CALLS kenarlarından birleştirilir; trace yoksa alanlar null. */
+  metrics: { callCount: number | null; errorRate: number | null; p95Ms: number | null };
 }
 
 // GET /impact

@@ -103,6 +103,19 @@ describe('createHttpClient', () => {
     );
   });
 
+  it('servis detayı ve analiz parametreleri için /services/{name} ve /config çağrılır', async () => {
+    const fetchMock = vi.fn().mockImplementation(() => Promise.resolve(jsonResponse({}, 200)));
+    const client = createHttpClient('http://api.test/api/v1', fetchMock);
+
+    await client.getServiceDetail('core banking');
+    await client.getConfig();
+
+    expect(fetchMock.mock.calls.map((call) => call[0])).toEqual([
+      'http://api.test/api/v1/services/core%20banking',
+      'http://api.test/api/v1/config',
+    ]);
+  });
+
   it('POST /ingest/refresh 202 dönünce çözülür', async () => {
     const fetchMock = vi.fn().mockResolvedValue(new Response(null, { status: 202 }));
     const client = createHttpClient('http://api.test/api/v1', fetchMock);

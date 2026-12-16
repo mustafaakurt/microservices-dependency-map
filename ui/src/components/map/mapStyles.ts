@@ -5,14 +5,24 @@ import {
   mapNeutralColors,
   riskLevelColor,
   semanticColor,
+  semantics,
   type ColorScheme,
 } from '../../theme/semantics';
 
 // Her görsel boyut tek anlam taşır:
 //   düğüm boyutu = tier, dolgu = risk seviyesi, kalın kenarlık = döngü üyesi, altıgen = dış sistem;
 //   kenar çizgi stili = kesinlik, kalınlık = güven, renk ve etiket = asenkron (Kafka).
+// Etki modunda (servis seçili) dolgu etki sınıfına geçer; risk ve etki aynı renk ailesini
+// kullandığı için iki anlam aynı anda dolguda gösterilmez.
 const TIER_SIZE = { 1: 64, 2: 50, 3: 38 } as const;
 const RISK_LEVELS: RiskLevel[] = ['YUKSEK', 'ORTA', 'DUSUK'];
+const FADED_OPACITY = 0.25;
+const IMPACT_FILLS = [
+  ['impact-changed', 'changed'],
+  ['impact-direct', 'direct'],
+  ['impact-indirect', 'indirect'],
+  ['impact-potential', 'potential'],
+] as const;
 
 export function buildMapStyles(scheme: ColorScheme): StylesheetJson {
   const n = (key: keyof typeof mapNeutralColors) => mapNeutralColors[key][scheme];
@@ -73,5 +83,30 @@ export function buildMapStyles(scheme: ColorScheme): StylesheetJson {
         'text-background-padding': '2px',
       },
     },
+    // Etki modu: bu kurallar risk ve döngü kurallarından sonra gelir ki onları ezsin.
+    ...IMPACT_FILLS.map(([cls, key]) => ({
+      selector: `node.${cls}`,
+      style: {
+        'background-color': semanticColor(key, scheme),
+        // Değişen servis kalın, potansiyel etki kesikli kenarlıkla renkten bağımsız da ayrılır;
+        // kenarlığın görünmesi için dolgudan farklı, nötr renkle çizilir.
+        'border-color': key === 'direct' || key === 'indirect' ? semanticColor(key, scheme) : n('nodeBorder'),
+        'border-width': key === 'changed' ? 6 : 3,
+        'border-style': semantics[key].lineStyle === 'dashed' ? 'dashed' : 'solid',
+        opacity: 1,
+      },
+    })),
+    {
+      selector: 'node.impact-none',
+      style: {
+        'background-color': n('unaffected'),
+        'border-color': n('unaffected'),
+        'border-width': 1,
+        'border-style': 'solid',
+        opacity: FADED_OPACITY,
+      },
+    },
+    { selector: 'edge.impact-path', style: { opacity: 1, 'z-index': 10 } },
+    { selector: 'edge.impact-none', style: { opacity: FADED_OPACITY } },
   ];
 }

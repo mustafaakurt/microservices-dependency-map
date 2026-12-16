@@ -2,6 +2,7 @@ import { act, fireEvent, screen, waitFor } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 import { ApiRequestError } from '../api/errors';
 import { MapArea } from '../layout/MapArea';
+import { SidePanel } from '../layout/SidePanel';
 import { createFakeClient, ingestStatus } from '../test/fakeClient';
 import { renderWithProviders } from '../test/render';
 import { IngestStatusIndicator } from './IngestStatusIndicator';
@@ -101,6 +102,27 @@ describe('IngestStatusIndicator', () => {
     await act(() => queryClient.refetchQueries({ queryKey: ['ingestStatus'] }));
 
     await waitFor(() => expect(client.getGraph).toHaveBeenCalledTimes(2));
+  });
+
+  it('yeni turda açık yan panelin etki ve servis detayı da yeniden çekilir', async () => {
+    const client = createFakeClient();
+    const { queryClient } = renderWithProviders(
+      <>
+        <IngestStatusIndicator />
+        <SidePanel service="account" onDepthChange={() => {}} onClear={() => {}} />
+      </>,
+      { client },
+    );
+    await screen.findByText('Yüksek risk');
+    await screen.findByText('Hazır');
+    expect(client.getImpact).toHaveBeenCalledTimes(1);
+    expect(client.getServiceDetail).toHaveBeenCalledTimes(1);
+
+    client.getIngestStatus.mockResolvedValue(ingestStatus({ lastRunAt: '2026-12-13T16:38:57Z' }));
+    await act(() => queryClient.refetchQueries({ queryKey: ['ingestStatus'] }));
+
+    await waitFor(() => expect(client.getImpact).toHaveBeenCalledTimes(2));
+    await waitFor(() => expect(client.getServiceDetail).toHaveBeenCalledTimes(2));
   });
 
   it('graphReady false→true geçişinde graph sorgusu yeniden çağrılır', async () => {
