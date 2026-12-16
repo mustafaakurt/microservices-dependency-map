@@ -178,11 +178,11 @@ describe('App (kritiklik tablosu alt paneli)', () => {
     expect(screen.queryByRole('region', { name: 'Kritiklik tablosu' })).not.toBeInTheDocument();
   });
 
-  it('alt panel iki sekmelidir: Kritiklik etkin, Ekipler şimdilik devre dışı', async () => {
+  it('alt panel iki sekmelidir: Kritiklik açılışta seçili, Ekipler etkin', async () => {
     await openPanel();
 
     expect(screen.getByRole('tab', { name: 'Kritiklik' })).toHaveAttribute('aria-selected', 'true');
-    expect(screen.getByRole('tab', { name: /Ekipler/ })).toBeDisabled();
+    expect(screen.getByRole('tab', { name: 'Ekipler' })).toBeEnabled();
   });
 
   it('ayrıntılı sütunlar anahtarı fanOut, betweenness ve callVolume sütunlarını açar', async () => {
@@ -225,6 +225,107 @@ describe('App (kritiklik tablosu alt paneli)', () => {
 
     expect(rowOf('customer')).toHaveAttribute('aria-selected', 'true');
     expect(rowOf('account')).toHaveAttribute('aria-selected', 'false');
+  });
+});
+
+describe('App (Ekipler sekmesi ve ekip vurgusu)', () => {
+  const teamsTable = () => screen.getByRole('table', { name: 'Ekipler ve servisleri' });
+  const teamRow = (team: string) =>
+    within(teamsTable()).getAllByRole('row').find((row) => row.getAttribute('data-team') === team)!;
+  const sidePanel = () => screen.queryByRole('complementary', { name: 'Servis ayrıntıları' });
+  const memberIds = () => lastCy().nodes('.team-member').map((n) => n.id()).sort();
+  const legendTitle = () => screen.queryByText('Ekip: Hesap Ekibi');
+
+  async function openTeams(client = createFakeClient()) {
+    renderWithProviders(<App />, { client });
+    await screen.findByTestId('graph-summary');
+    fireEvent.click(screen.getByRole('button', { name: 'Kritiklik tablosu' }));
+    fireEvent.click(await screen.findByRole('tab', { name: 'Ekipler' }));
+    await screen.findByRole('table', { name: 'Ekipler ve servisleri' });
+    return client;
+  }
+
+  it('Ekipler sekmesi tüm ekipleri listeler', async () => {
+    await openTeams();
+    expect(within(teamsTable()).getAllByRole('row')).toHaveLength(7);
+  });
+
+  it('ekibe tıklayınca ekip servisleri vurgulanır, diğerleri soluklaşır, lejant "Ekip: <ad>" gösterir', async () => {
+    await openTeams();
+
+    fireEvent.click(teamRow('Hesap Ekibi'));
+
+    expect(memberIds()).toEqual(['account', 'core-banking', 'ledger']);
+    expect(lastCy().getElementById('transfer').hasClass('team-none')).toBe(true);
+    expect(legendTitle()).toBeInTheDocument();
+    expect(screen.getByRole('list', { name: 'Harita lejantı: ekip modu' })).toBeInTheDocument();
+    expect(teamRow('Hesap Ekibi')).toHaveAttribute('aria-selected', 'true');
+  });
+
+  it('aynı ekibe tekrar tıklama vurguyu kaldırır', async () => {
+    await openTeams();
+    fireEvent.click(teamRow('Hesap Ekibi'));
+    fireEvent.click(teamRow('Hesap Ekibi'));
+
+    expect(lastCy().elements('.team-member, .team-none')).toHaveLength(0);
+    expect(legendTitle()).not.toBeInTheDocument();
+  });
+
+  it('Esc vurguyu kaldırır ve harita risk moduna döner', async () => {
+    await openTeams();
+    fireEvent.click(teamRow('Hesap Ekibi'));
+    expect(memberIds()).toHaveLength(3);
+
+    fireEvent.keyDown(document, { key: 'Escape' });
+
+    expect(lastCy().elements('.team-member, .team-none')).toHaveLength(0);
+    expect(screen.getByRole('list', { name: 'Harita lejantı: risk modu' })).toBeInTheDocument();
+  });
+
+  it('servis seçiliyken ekibe tıklama seçimi temizler (yan panel kapanır)', async () => {
+    await openTeams();
+    act(() => {
+      lastCy().getElementById('fraud').emit('tap');
+    });
+    expect(sidePanel()).toBeInTheDocument();
+
+    fireEvent.click(teamRow('Hesap Ekibi'));
+
+    expect(sidePanel()).not.toBeInTheDocument();
+    expect(memberIds()).toEqual(['account', 'core-banking', 'ledger']);
+  });
+
+  it('ekibin servis adına tıklayınca servis seçilir, yan panel açılır ve ekip vurgusu kalkar', async () => {
+    await openTeams();
+    fireEvent.click(teamRow('Hesap Ekibi'));
+
+    fireEvent.click(within(teamRow('Hesap Ekibi')).getByRole('button', { name: 'account servisini seç' }));
+
+    expect(within(sidePanel()!).getByRole('heading', { name: 'account' })).toBeInTheDocument();
+    expect(lastCy().elements('.team-member, .team-none')).toHaveLength(0);
+    await waitFor(() => expect(lastCy().getElementById('account').hasClass('impact-changed')).toBe(true));
+  });
+
+  it('haritada düğüm seçilince ekip vurgusu kalkar', async () => {
+    await openTeams();
+    fireEvent.click(teamRow('Hesap Ekibi'));
+
+    act(() => {
+      lastCy().getElementById('customer').emit('tap');
+    });
+
+    expect(lastCy().elements('.team-member, .team-none')).toHaveLength(0);
+    expect(sidePanel()).toBeInTheDocument();
+  });
+
+  it('alt panel kapanınca ekip vurgusu kalkar', async () => {
+    await openTeams();
+    fireEvent.click(teamRow('Hesap Ekibi'));
+
+    fireEvent.click(screen.getByRole('button', { name: 'Alt paneli kapat' }));
+
+    expect(lastCy().elements('.team-member, .team-none')).toHaveLength(0);
+    expect(legendTitle()).not.toBeInTheDocument();
   });
 });
 

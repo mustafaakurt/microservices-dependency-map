@@ -4,6 +4,7 @@ import { ApiRequestError } from '../api/errors';
 import { CriticalityArea } from '../layout/CriticalityArea';
 import { MapArea } from '../layout/MapArea';
 import { SidePanel } from '../layout/SidePanel';
+import { TeamsArea } from '../layout/TeamsArea';
 import { createFakeClient, ingestStatus } from '../test/fakeClient';
 import { renderWithProviders } from '../test/render';
 import { IngestStatusIndicator } from './IngestStatusIndicator';
@@ -101,6 +102,25 @@ describe('IngestStatusIndicator', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Yenile' }));
 
     expect(await screen.findByText('Toplama sürüyor')).toBeInTheDocument();
+  });
+
+  it('yeni turda ekipler listesi de yeniden çekilir', async () => {
+    const client = createFakeClient();
+    const { queryClient } = renderWithProviders(
+      <>
+        <IngestStatusIndicator />
+        <TeamsArea highlightedTeam={null} onTeamToggle={() => {}} onSelect={() => {}} />
+      </>,
+      { client },
+    );
+    await screen.findByRole('table', { name: 'Ekipler ve servisleri' });
+    await screen.findByText('Hazır');
+    expect(client.getTeams).toHaveBeenCalledTimes(1);
+
+    client.getIngestStatus.mockResolvedValue(ingestStatus({ lastRunAt: '2026-12-13T16:38:57Z' }));
+    await act(() => queryClient.refetchQueries({ queryKey: ['ingestStatus'] }));
+
+    await waitFor(() => expect(client.getTeams).toHaveBeenCalledTimes(2));
   });
 
   it('lastRunAt değişince graph sorgusu yeniden çağrılır', async () => {
