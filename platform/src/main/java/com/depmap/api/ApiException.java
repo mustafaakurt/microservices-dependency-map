@@ -25,6 +25,10 @@ public class ApiException extends RuntimeException {
         return new ApiException(HttpStatus.NOT_FOUND, "SERVICE_NOT_FOUND", message, hint);
     }
 
+    public static ApiException endpointNotFound(String message, String hint) {
+        return new ApiException(HttpStatus.NOT_FOUND, "ENDPOINT_NOT_FOUND", message, hint);
+    }
+
     public static ApiException graphNotReady(String message, String hint) {
         return new ApiException(HttpStatus.SERVICE_UNAVAILABLE, "GRAPH_NOT_READY", message, hint);
     }

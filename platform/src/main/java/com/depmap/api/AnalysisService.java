@@ -28,11 +28,13 @@ import com.depmap.api.dto.TeamGroup;
 import com.depmap.api.dto.TeamView;
 import com.depmap.api.dto.TopicView;
 import com.depmap.graph.CallEdge;
+import com.depmap.graph.EndpointNode;
 import com.depmap.graph.GraphReader;
 import com.depmap.graph.ServiceNode;
 import com.depmap.graph.TopicLinks;
 import com.depmap.merge.DerivedDependency;
 import com.depmap.merge.EdgeClass;
+import com.depmap.merge.EndpointNormalizer;
 import java.time.Clock;
 import java.time.Instant;
 import java.time.temporal.ChronoUnit;
@@ -50,6 +52,8 @@ import java.util.Set;
 import java.util.TreeSet;
 import java.util.function.Function;
 import java.util.function.Predicate;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
 
 /**
  * Grafı okur, analiz çekirdeğini (etki, graf ölçümleri, risk) çalıştırır ve API yanıtlarını kurar.
@@ -77,7 +81,13 @@ public class AnalysisService {
     private static final int SCORE_DECIMALS = 1;
     private static final int RAW_DECIMALS = 3;
 
-    static final String ENDPOINT_FALLBACK_WARNING = "endpoint seviyesi analiz henüz yok, servis seviyesine düşüldü";
+    static final String GRANULARITY_SERVICE = "SERVICE";
+    static final String GRANULARITY_ENDPOINT = "ENDPOINT";
+    static final String NO_ENDPOINT_DATA_WARNING = "bu serviste endpoint verisi yok, servis seviyesine düşüldü";
+    static final String NO_CALLER_OBSERVED_WARNING = "bu endpoint’i çağıran gözlenmedi";
+
+    // "METOT /yol": metot harflerden, yol eğik çizgiyle başlar; boşluk ayırır.
+    private static final Pattern ENDPOINT_PARAM = Pattern.compile("([A-Za-z]+)\\s+(/\\S*)");
 
     // Benzer servis önerisi için en fazla düzenleme mesafesi (yazım hatası ölçeği).
     private static final int MAX_SUGGESTION_DISTANCE = 2;
@@ -111,20 +121,37 @@ public class AnalysisService {
             throw invalidDepth(String.valueOf(depth));
         }
 
+        String requested = endpoint == null || endpoint.isBlank() ? null : normalizeEndpoint(endpoint);
+
         Snapshot graph = load();
         ServiceNode changed = graph.require(service);
-        // Kenarı olmayan servisin değişikliği kimseyi etkilemez; analizci grafta olmayan servisi reddeder.
-        ImpactResult result = graph.hasEdges(changed.name())
-                ? impactAnalyzer.analyze(graph.dependencies, changed.name(), effectiveDepth)
-                : new ImpactResult(changed.name(), effectiveDepth, List.of(), false);
+        Set<String> warnings = new LinkedHashSet<>();
+        String granularity = GRANULARITY_SERVICE;
+        ImpactResult result;
+        List<EndpointNode> endpoints = requested == null ? List.of() : reader.endpoints(changed.name());
+        if (requested != null && !endpoints.isEmpty()) {
+            EndpointNode target = findEndpoint(endpoints, changed.name(), requested);
+            granularity = GRANULARITY_ENDPOINT;
+            if (target.callers().isEmpty()) {
+                warnings.add(NO_CALLER_OBSERVED_WARNING);
+                result = new ImpactResult(changed.name(), effectiveDepth, List.of(), false);
+            } else {
+                Map<String, Integer> callers = new LinkedHashMap<>();
+                target.callers().forEach(c -> callers.put(c.service(), c.confidence()));
+                result = impactAnalyzer.analyzeEndpoint(graph.dependencies, changed.name(), callers, effectiveDepth);
+            }
+        } else {
+            if (requested != null) {
+                warnings.add(NO_ENDPOINT_DATA_WARNING);
+            }
+            // Kenarı olmayan servisin değişikliği kimseyi etkilemez; analizci grafta olmayan servisi reddeder.
+            result = graph.hasEdges(changed.name())
+                    ? impactAnalyzer.analyze(graph.dependencies, changed.name(), effectiveDepth)
+                    : new ImpactResult(changed.name(), effectiveDepth, List.of(), false);
+        }
 
         List<ImpactedItem> impacted = new ArrayList<>();
         List<ServiceNode> impactedNodes = new ArrayList<>();
-        Set<String> warnings = new LinkedHashSet<>();
-        boolean endpointRequested = endpoint != null && !endpoint.isBlank();
-        if (endpointRequested) {
-            warnings.add(ENDPOINT_FALLBACK_WARNING);
-        }
         warnings.addAll(graph.riskWarnings(changed.name()));
 
         int certain = 0;
@@ -151,8 +178,46 @@ public class AnalysisService {
         List<TeamGroup> teamGroups = new ArrayList<>();
         teams.forEach((team, b) -> teamGroups.add(new TeamGroup(team, b.contact, List.copyOf(b.services))));
 
-        return new ImpactResponse(changed.name(), endpointRequested ? endpoint : null, effectiveDepth, "SERVICE",
+        return new ImpactResponse(changed.name(), requested, effectiveDepth, granularity,
                 summary, impacted, teamGroups, breakdown(risk), List.copyOf(warnings), now());
+    }
+
+    /** {@code "get /a/{accountId}/"} → {@code "GET /a/{id}"}; biçim dışı değer 400. */
+    private static String normalizeEndpoint(String endpoint) {
+        Matcher m = ENDPOINT_PARAM.matcher(endpoint.trim());
+        if (!m.matches()) {
+            throw ApiException.invalidParameter("Gecersiz endpoint: " + endpoint,
+                    "endpoint \"METOT /yol\" biçiminde olmalı, örn. GET /orders/{id}");
+        }
+        return m.group(1).toUpperCase(Locale.ROOT) + " " + EndpointNormalizer.normalizePath(m.group(2));
+    }
+
+    /**
+     * Servisin endpoint'i yoksa 404. İpucundaki en yakın endpoint: önce aynı metot, sonra en uzun ortak yol
+     * öneki (eksik yazılmış alt yol), sonra en küçük düzenleme mesafesi (yazım hatası).
+     */
+    private static EndpointNode findEndpoint(List<EndpointNode> endpoints, String service, String requested) {
+        String method = requested.substring(0, requested.indexOf(' '));
+        String path = requested.substring(requested.indexOf(' ') + 1);
+        for (EndpointNode e : endpoints) {
+            if (e.method().equals(method) && e.path().equals(path)) {
+                return e;
+            }
+        }
+        EndpointNode nearest = endpoints.stream().min(Comparator
+                .comparingInt((EndpointNode e) -> e.method().equals(method) ? 0 : 1)
+                .thenComparingInt(e -> -commonPrefix(path, e.path()))
+                .thenComparingInt(e -> editDistance(path, e.path()))).orElseThrow();
+        throw ApiException.endpointNotFound("Endpoint bulunamadi: " + service + " " + requested,
+                "En yakın endpoint: " + nearest.method() + " " + nearest.path());
+    }
+
+    private static int commonPrefix(String a, String b) {
+        int i = 0;
+        while (i < Math.min(a.length(), b.length()) && a.charAt(i) == b.charAt(i)) {
+            i++;
+        }
+        return i;
     }
 
     public List<ServiceSummary> services() {

@@ -7,6 +7,7 @@ import static org.junit.jupiter.api.Assertions.assertTimeoutPreemptively;
 import java.time.Duration;
 import java.util.EnumSet;
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
 import java.util.stream.Collectors;
 
@@ -161,6 +162,23 @@ class ImpactAnalyzerTest {
         return GroundTruthGraph.full();
     }
 
+
+    @Test
+    void endpointLevelReplacesIncomingEdgesWithCallerConfidences() {
+        // s'ye a (9) ve b (9) bağımlı; endpoint'i yalnızca a, 5 güvenle çağırır. c, a'ya; d, b'ye bağımlı.
+        List<DerivedDependency> graph = List.of(dependency("a", "s", 9), dependency("b", "s", 9),
+                dependency("c", "a", 8), dependency("d", "b", 9), dependency("s", "a", 9));
+
+        ImpactResult result = analyzer.analyzeEndpoint(graph, "s", Map.of("a", 5, "s", 9), DEFAULT_DEPTH);
+
+        assertThat(result.impacted()).extracting(ImpactedService::service).containsExactly("a", "c");
+        assertThat(find(result, "a").strength()).isEqualTo(5);
+        assertThat(find(result, "a").impactClass()).isEqualTo(EdgeClass.POTANSIYEL);
+        assertThat(find(result, "c").path()).containsExactly("c", "a", "s");
+        assertThat(find(result, "c").strength()).isEqualTo(5);
+        assertThatThrownBy(() -> analyzer.analyzeEndpoint(graph, "s", Map.of(), DEFAULT_DEPTH))
+                .isInstanceOf(IllegalArgumentException.class);
+    }
 
     private static DerivedDependency dependency(String from, String to, int confidence) {
         EdgeClass edgeClass = confidence >= CERTAIN_THRESHOLD ? EdgeClass.KESIN : EdgeClass.POTANSIYEL;
