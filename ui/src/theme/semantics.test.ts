@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { semanticKeys, semantics } from './semantics';
+import { riskLevelColor, riskLevelTextColor, semanticKeys, semantics } from './semantics';
 
 const HEX = /^#[0-9a-f]{6}$/i;
 
@@ -28,5 +28,25 @@ describe('anlam sözlüğü', () => {
   it('rozet metinleri birbirinden farklıdır (renk tek başına anlam taşımaz)', () => {
     const texts = semanticKeys.map((k) => semantics[k].badge.text);
     expect(new Set(texts).size).toBe(texts.length);
+  });
+});
+
+describe('risk seviyesi renkleri', () => {
+  const luminance = (hex: string) => {
+    const [r, g, b] = [1, 3, 5].map((i) => {
+      const v = parseInt(hex.slice(i, i + 2), 16) / 255;
+      return v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4;
+    }) as [number, number, number];
+    return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+  };
+  const contrast = (a: string, b: string) => {
+    const [hi, lo] = [luminance(a), luminance(b)].sort((x, y) => y - x) as [number, number];
+    return (hi + 0.05) / (lo + 0.05);
+  };
+
+  it.each(['light', 'dark'] as const)('%s temada rozet metni harita dolgusu üzerinde okunur (WCAG AA 4,5)', (scheme) => {
+    for (const level of ['YUKSEK', 'ORTA', 'DUSUK'] as const) {
+      expect(contrast(riskLevelColor(level, scheme), riskLevelTextColor(scheme))).toBeGreaterThanOrEqual(4.5);
+    }
   });
 });

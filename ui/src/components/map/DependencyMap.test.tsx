@@ -153,6 +153,8 @@ describe('DependencyMap', () => {
   });
 
   describe('harita alanı', () => {
+    const positions = () =>
+      Object.fromEntries(lastCy().nodes().map((n) => [n.id(), { ...n.position() }]));
     const original = window.ResizeObserver;
     afterEach(() => {
       window.ResizeObserver = original;
@@ -179,6 +181,34 @@ describe('DependencyMap', () => {
 
       expect(resize).toHaveBeenCalled();
       expect(fit).toHaveBeenCalled();
+    });
+
+    it('alt panel açılıp kapanınca (kapsayıcı küçülüp büyüyünce) düğüm konumları korunur, tüm graf sığdırılır', () => {
+      const callbacks: ResizeObserverCallback[] = [];
+      window.ResizeObserver = class {
+        constructor(cb: ResizeObserverCallback) {
+          callbacks.push(cb);
+        }
+        observe() {}
+        unobserve() {}
+        disconnect() {}
+      } as unknown as typeof ResizeObserver;
+
+      renderWithProviders(<DependencyMap graph={examples.graph} />);
+      const cy = lastCy();
+      const before = positions();
+      const layout = vi.spyOn(cy, 'layout');
+      const fit = vi.spyOn(cy, 'fit');
+
+      callbacks[0]!([], {} as ResizeObserver);
+      callbacks[0]!([], {} as ResizeObserver);
+
+      expect(positions()).toEqual(before);
+      expect(layout).not.toHaveBeenCalled();
+      // Hedef verilmezse Cytoscape tüm elemanları, etiketler dahil sınır kutusuyla sığdırır.
+      expect(fit).toHaveBeenCalledTimes(2);
+      expect(fit.mock.calls[0]![0]).toBeUndefined();
+      expect(fit.mock.calls[0]![1]).toBeGreaterThan(0);
     });
   });
 });

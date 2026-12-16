@@ -36,11 +36,13 @@ describe('createApiClient', () => {
 
     await client.getGraph();
     await client.getCriticality();
+    await client.getCycles();
 
     expect(client.mode).toBe('real');
     expect(fetchMock.mock.calls.map((call) => call[0])).toEqual([
       'http://api.test/api/v1/graph',
       'http://api.test/api/v1/criticality',
+      'http://api.test/api/v1/cycles',
     ]);
   });
 
