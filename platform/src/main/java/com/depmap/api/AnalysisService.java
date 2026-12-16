@@ -174,7 +174,7 @@ public class AnalysisService {
         List<DependencyLink> dependsOn = links(graph.dependencies, d -> d.from().equals(s.name()), DerivedDependency::to);
         List<DependencyLink> dependents = links(graph.dependencies, d -> d.to().equals(s.name()), DerivedDependency::from);
         List<EndpointView> endpoints = reader.endpoints(s.name()).stream()
-                .map(e -> new EndpointView(e.method(), e.path(), e.callers())).toList();
+                .map(e -> new EndpointView(e.method(), e.path(), e.callerNames())).toList();
         TopicLinks topics = reader.topics(s.name());
         CallMetricsSummary metrics = CallMetricsSummary.of(reader.incomingCalls(s.name()));
 

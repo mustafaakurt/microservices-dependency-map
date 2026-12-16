@@ -102,8 +102,9 @@ class ServiceApiTest {
         JsonNode account = MAPPER.readTree(body("/api/v1/services/account"));
         JsonNode transfer = MAPPER.readTree(body("/api/v1/services/transfer"));
 
-        assertThat(account.at("/endpoints/0/path").asText()).isEqualTo("/accounts/{id}");
-        assertThat(account.at("/endpoints/0/callers")).extracting(JsonNode::asText)
+        assertThat(account.at("/endpoints/1/method").asText()).isEqualTo("GET");
+        assertThat(account.at("/endpoints/1/path").asText()).isEqualTo("/accounts/{id}/balance");
+        assertThat(account.at("/endpoints/1/callers")).extracting(JsonNode::asText)
                 .containsExactly("channel-api", "transfer");
         assertThat(transfer.at("/topics/publishes")).extracting(JsonNode::asText)
                 .containsExactly("kafka:transfer.completed");
