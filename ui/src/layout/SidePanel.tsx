@@ -18,6 +18,7 @@ import {
   UnstyledButton,
 } from '@mantine/core';
 import { useSessionStorage } from '@mantine/hooks';
+import { Fragment } from 'react';
 import type { ReactNode } from 'react';
 import { impactParamsFor, useAnalysisConfig, useImpact, useServiceDetail } from '../api/queries';
 import type { ImpactResponse, ImpactedService, ServiceEndpoint } from '../api/types';
@@ -82,14 +83,25 @@ function ServiceHeader({ service, detail, endpoint, onClear, onEndpointChange }:
         <CloseButton aria-label="Seçimi kaldır" title="Seçimi kaldır (Esc)" onClick={onClear} />
       </Group>
       {endpoint ? (
-        <Group gap="xs" justify="space-between" wrap="nowrap">
-          <Text size="sm" fw={600} ff="monospace" style={{ wordBreak: 'break-all' }}>
-            Endpoint: {endpoint}
+        <Stack gap={4} align="flex-start">
+          {/* Yol yalnızca eğik çizgilerden bölünür; {id} gibi parçalar ortadan kırılmaz. */}
+          <Text size="sm" fw={600} ff="monospace">
+            Endpoint:{' '}
+            {endpoint.split('/').map((part, i) => (
+              <Fragment key={i}>
+                {i > 0 ? (
+                  <>
+                    <wbr />/
+                  </>
+                ) : null}
+                {part}
+              </Fragment>
+            ))}
           </Text>
-          <Button size="compact-xs" variant="light" style={{ flexShrink: 0 }} onClick={() => onEndpointChange?.(null)}>
+          <Button size="compact-xs" variant="light" onClick={() => onEndpointChange?.(null)}>
             Servis seviyesine dön
           </Button>
-        </Group>
+        </Stack>
       ) : null}
       {detail.isPending ? (
         <Text size="sm" c="dimmed" role="status">
