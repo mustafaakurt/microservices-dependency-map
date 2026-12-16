@@ -1,6 +1,7 @@
 import { Group, Text, useComputedColorScheme } from '@mantine/core';
 import type { ReactNode } from 'react';
 import type { RiskLevel } from '../api/types';
+import { spofBadge } from './map/mapStyles';
 import {
   asyncEdgeColor,
   mapNeutralColors,
@@ -82,6 +83,11 @@ function riskItems(scheme: ColorScheme): LegendItem[] {
       label: 'Dış sistem',
       description: 'Altıgen: platformun izlemediği dış sistem',
       sample: <NodeSample fill={n('labelBackground')} border={n('nodeBorder')} hexagon />,
+    },
+    {
+      label: semantics.spof.label,
+      description: `Köşedeki ünlem rozeti: ${semantics.spof.description}`,
+      sample: <img src={spofBadge(semanticColor('spof', scheme), n('labelBackground'))} width={SIZE} height={SIZE} alt="" />,
     },
   ];
 }

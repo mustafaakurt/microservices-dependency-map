@@ -29,6 +29,35 @@ describe.each(['light', 'dark'] as const)('buildMapStyles (%s)', (scheme) => {
     expect(s).not.toHaveProperty('line-style');
   });
 
+  it('potansiyel kenar diğer kenarların üstünde çizilir (aynı doğrudaki kenarların altında kalmaz)', () => {
+    const base = Number(rule(rules, 'edge')['z-index'] ?? 0);
+    expect(Number(rule(rules, 'edge[dependencyClass = "POTANSIYEL"]')['z-index'])).toBeGreaterThan(base);
+  });
+
+  it('asenkron kenar kavisli çizilir ve topic etiketi çizgiden kaydırılır', () => {
+    const s = rule(rules, 'edge.async');
+    expect(s['curve-style']).toBe('unbundled-bezier');
+    expect(Number(s['control-point-distances'])).not.toBe(0);
+    expect(Number(s['text-margin-y'])).not.toBe(0);
+  });
+
+  it('SPOF adayı düğüm köşesinde rozetle işaretlenir; rozet kutudan taşmaz', () => {
+    const s = rule(rules, 'node[?spofCandidate]');
+    expect(String(s['background-image'])).toMatch(/^data:image\/svg\+xml,/);
+    expect(decodeURIComponent(String(s['background-image']))).toContain(semanticColor('spof', scheme));
+    expect(s['background-position-x']).toBe('100%');
+    expect(s['background-position-y']).toBe('0%');
+    expect(s['background-clip']).toBe('none');
+    expect(s['bounds-expansion']).toBeDefined();
+  });
+
+  it('etki modunda SPOF rozeti gizlenir (lejant etki modunda yalnızca etki sınıflarını anlatır)', () => {
+    for (const sel of ['node.impact-changed', 'node.impact-direct', 'node.impact-indirect', 'node.impact-potential',
+      'node.impact-none']) {
+      expect(rule(rules, sel)['background-image']).toBe('none');
+    }
+  });
+
   it('kalınlık güvene göre, ok uçları üçgen', () => {
     const s = rule(rules, 'edge');
     expect(s.width).toBe('mapData(confidence, 1, 10, 1, 6)');

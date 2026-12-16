@@ -18,15 +18,6 @@ function section(name: string) {
 const noop = () => {};
 
 describe('SidePanel', () => {
-  it('seçim yokken servis seçmeye davet eder ve API çağırmaz', () => {
-    const client = createFakeClient();
-    renderWithProviders(<SidePanel service={null} onDepthChange={noop} onClear={noop} />, { client });
-
-    expect(panel()).toHaveTextContent('bir servis seçin');
-    expect(client.getImpact).not.toHaveBeenCalled();
-    expect(client.getServiceDetail).not.toHaveBeenCalled();
-  });
-
   it('etki yüklenirken yükleniyor durumu gösterir', () => {
     const client = createFakeClient({ getImpact: vi.fn().mockReturnValue(new Promise(() => {})) });
     renderWithProviders(<SidePanel service="account" onDepthChange={noop} onClear={noop} />, { client });

@@ -13,6 +13,33 @@ function formatTime(iso: string): string {
   return new Date(iso).toLocaleTimeString('tr-TR', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
 }
 
+/**
+ * Sözleşmede lastRunAt turun başlangıcıdır; kullanıcıya verinin ne zamandan olduğunu söyleyen
+ * bitiş saati (başlangıç + süre) gösterilir. Süre bilinmiyorsa başlangıç açıkça "başladı" diye yazılır.
+ */
+function LastRun({ startedAt, durationMs }: { startedAt: string; durationMs: number | null }) {
+  if (durationMs === null) {
+    return (
+      <>
+        Son tur başladı:{' '}
+        <time dateTime={startedAt} title={startedAt}>
+          {formatTime(startedAt)}
+        </time>
+      </>
+    );
+  }
+  const endedAt = new Date(new Date(startedAt).getTime() + durationMs).toISOString();
+  const seconds = Math.round(durationMs / 1000);
+  return (
+    <>
+      Son tur bitti:{' '}
+      <time dateTime={endedAt} title={`Başladı: ${formatTime(startedAt)}, süre: ${seconds} sn`}>
+        {formatTime(endedAt)}
+      </time>
+    </>
+  );
+}
+
 /** Durum çubuğu ve "Yenile" düğmesi (REST API Sözleşmesi bölüm 4). */
 export function IngestStatusIndicator() {
   const status = useIngestStatus();
@@ -55,13 +82,10 @@ export function IngestStatusIndicator() {
           </Badge>
         ) : null}
         <Text size="sm" c="dimmed">
-          Son tur:{' '}
           {data.lastRunAt ? (
-            <time dateTime={data.lastRunAt} title={data.lastRunAt}>
-              {formatTime(data.lastRunAt)}
-            </time>
+            <LastRun startedAt={data.lastRunAt} durationMs={data.lastRunDurationMs} />
           ) : (
-            'henüz yok'
+            'Son tur: henüz yok'
           )}
         </Text>
         {data.warnings.length > 0 ? (

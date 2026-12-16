@@ -12,12 +12,33 @@ function region() {
 }
 
 describe('IngestStatusIndicator', () => {
-  it('son turu ve kaynak durumunu gösterir', async () => {
-    renderWithProviders(<IngestStatusIndicator />, { client: createFakeClient() });
+  it('son turun bitiş saatini gösterir: lastRunAt (başlangıç) + lastRunDurationMs', async () => {
+    const client = createFakeClient({
+      getIngestStatus: vi.fn().mockResolvedValue(
+        ingestStatus({ lastRunAt: '2026-12-13T16:33:57Z', lastRunDurationMs: 21_000 }),
+      ),
+    });
+    renderWithProviders(<IngestStatusIndicator />, { client });
 
     expect(await screen.findByText('Hazır')).toBeInTheDocument();
-    expect(region().querySelector('time')).toHaveAttribute('datetime', '2026-12-13T16:33:57Z');
+    expect(region()).toHaveTextContent('Son tur bitti:');
+    const time = region().querySelector('time');
+    expect(time).toHaveAttribute('datetime', '2026-12-13T16:34:18.000Z');
+    expect(time?.getAttribute('title')).toContain('21 sn');
     expect(screen.queryByText('Graf henüz hazır değil')).not.toBeInTheDocument();
+  });
+
+  it('süre bilinmiyorsa başlangıç saatini "başladı" diye gösterir', async () => {
+    const client = createFakeClient({
+      getIngestStatus: vi.fn().mockResolvedValue(
+        ingestStatus({ lastRunAt: '2026-12-13T16:33:57Z', lastRunDurationMs: null }),
+      ),
+    });
+    renderWithProviders(<IngestStatusIndicator />, { client });
+
+    await screen.findByText('Hazır');
+    expect(region()).toHaveTextContent('Son tur başladı:');
+    expect(region().querySelector('time')).toHaveAttribute('datetime', '2026-12-13T16:33:57Z');
   });
 
   it('graphReady false iken "Graf henüz hazır değil" ve uyarıları gösterir', async () => {

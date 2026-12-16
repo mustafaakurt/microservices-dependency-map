@@ -1,6 +1,7 @@
 import { screen } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { examples } from '../../api/mock';
+import type { GraphResponse } from '../../api/types';
 import { lastCy } from '../../test/cytoscapeHeadless';
 import { notificationImpact } from '../../test/fixtures';
 import { renderWithProviders } from '../../test/render';
@@ -61,7 +62,8 @@ describe('DependencyMap', () => {
       const cy = lastCy();
       rerender(<DependencyMap graph={examples.graph} impact={examples.impact} />);
 
-      expect(lastCy()).toBe(cy);
+      // Nesnenin kendisi karşılaştırılmaz: başarısızlıkta Cytoscape örneğinin dökümü belleği taşırır.
+    expect(lastCy() === cy).toBe(true);
       expect(impactClassOf('account')).toBe('impact-changed');
       for (const id of ['channel-api', 'customer', 'transfer']) expect(impactClassOf(id)).toBe('impact-direct');
       for (const id of ['fraud', 'ledger', 'notification']) expect(impactClassOf(id)).toBe('impact-indirect');
@@ -84,6 +86,69 @@ describe('DependencyMap', () => {
 
       expect(lastCy().elements(IMPACT_CLASSES.map((c) => `.${c}`).join(','))).toHaveLength(0);
       expect(lastCy().edges('.impact-path')).toHaveLength(0);
+    });
+  });
+
+  describe('yeni veri (yeni toplama turu)', () => {
+    const positions = () =>
+      Object.fromEntries(lastCy().nodes().map((n) => [n.id(), { ...n.position() }]));
+
+    /** S3 sonrası: #9 TRACE alır ve kesinleşir; düğüm kümesi aynı. */
+    function afterS3(): GraphResponse {
+      const g = structuredClone(examples.graph);
+      Object.assign(g.edges.find((e) => e.id === 'transfer->notification')!, {
+        sources: ['TRACE', 'STATIC'], confidence: 8, class: 'KESIN',
+      });
+      return g;
+    }
+
+    it('düğüm kümesi aynıysa harita yeniden kurulmaz, yerleşim çalışmaz, konum ve boyama korunur', () => {
+      const { rerender } = renderWithProviders(<DependencyMap graph={examples.graph} impact={examples.impact} />);
+      const cy = lastCy();
+      const before = positions();
+      const layout = vi.spyOn(cy, 'layout');
+      const fit = vi.spyOn(cy, 'fit');
+
+      rerender(<DependencyMap graph={afterS3()} impact={examples.impact} />);
+
+      // Nesnenin kendisi karşılaştırılmaz: başarısızlıkta Cytoscape örneğinin dökümü belleği taşırır.
+    expect(lastCy() === cy).toBe(true);
+      expect(layout).not.toHaveBeenCalled();
+      expect(fit).not.toHaveBeenCalled();
+      expect(positions()).toEqual(before);
+      const edge9 = cy.getElementById('transfer->notification');
+      expect(edge9.data('dependencyClass')).toBe('KESIN');
+      expect(edge9.data('confidence')).toBe(8);
+      expect(edge9.hasClass('kesin')).toBe(true);
+      expect(edge9.hasClass('potansiyel')).toBe(false);
+      expect(cy.getElementById('account').hasClass('impact-changed')).toBe(true);
+    });
+
+    it('değişen düğüm alanları (ör. risk seviyesi) yerinde güncellenir', () => {
+      const { rerender } = renderWithProviders(<DependencyMap graph={examples.graph} />);
+      const g = structuredClone(examples.graph);
+      g.nodes.find((n) => n.id === 'ledger')!.riskLevel = 'ORTA';
+
+      rerender(<DependencyMap graph={g} />);
+
+      expect(lastCy().getElementById('ledger').data('riskLevel')).toBe('ORTA');
+    });
+
+    it('düğüm kümesi değişince eklenen ve kalkan elemanlar işlenir, yerleşim yeniden çalışır', () => {
+      const { rerender } = renderWithProviders(<DependencyMap graph={examples.graph} />);
+      const cy = lastCy();
+      const layout = vi.spyOn(cy, 'layout');
+      const g = structuredClone(examples.graph);
+      g.nodes = g.nodes.filter((n) => n.id !== 'core-banking');
+      g.edges = g.edges.filter((e) => e.target !== 'core-banking');
+
+      rerender(<DependencyMap graph={g} />);
+
+      // Nesnenin kendisi karşılaştırılmaz: başarısızlıkta Cytoscape örneğinin dökümü belleği taşırır.
+    expect(lastCy() === cy).toBe(true);
+      expect(cy.nodes()).toHaveLength(7);
+      expect(cy.getElementById('ledger->core-banking').empty()).toBe(true);
+      expect(layout).toHaveBeenCalledTimes(1);
     });
   });
 

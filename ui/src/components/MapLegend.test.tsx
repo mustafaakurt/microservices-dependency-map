@@ -4,7 +4,7 @@ import { renderWithProviders } from '../test/render';
 import { MapLegend } from './MapLegend';
 
 const RISK_ITEMS = ['Yüksek risk', 'Orta risk', 'Düşük risk', 'Kesin bağımlılık', 'Potansiyel bağımlılık',
-  'Asenkron (Kafka)', 'Döngü üyesi', 'Dış sistem'];
+  'Asenkron (Kafka)', 'Döngü üyesi', 'Dış sistem', 'SPOF adayı'];
 const IMPACT_ITEMS = ['Değişen servis', 'Doğrudan etki', 'Dolaylı etki', 'Potansiyel etki', 'Etkilenmeyen'];
 
 function items(mode: string): string[] {
