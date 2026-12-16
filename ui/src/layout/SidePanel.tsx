@@ -17,14 +17,14 @@ import {
 import type { ReactNode } from 'react';
 import { impactParamsFor, useAnalysisConfig, useImpact, useServiceDetail } from '../api/queries';
 import type { ImpactResponse, ImpactedService } from '../api/types';
-import { EmptyState, LoadingState } from '../components/AreaStates';
+import { LoadingState } from '../components/AreaStates';
 import { ErrorState } from '../components/ErrorState';
 import { impactRoleOf } from '../components/map/impactHighlight';
 import { riskLevelBadges, semantics } from '../theme/semantics';
 
 export interface SidePanelProps {
-  /** Seçili servis; null ise panel seçim bekler. */
-  service: string | null;
+  /** Seçili servis; panel yalnızca bir servis seçiliyken açılır. */
+  service: string;
   /** Kullanıcının seçtiği derinlik; verilmezse platformun varsayılanı kullanılır. */
   depth?: number;
   onDepthChange: (depth: number) => void;
@@ -268,7 +268,7 @@ function ImpactReport({ impact, depth, refreshing, onDepthChange }: {
   );
 }
 
-function SelectedService({ service, depth, onDepthChange, onClear }: SidePanelProps & { service: string }) {
+function SelectedService({ service, depth, onDepthChange, onClear }: SidePanelProps) {
   const impact = useImpact(impactParamsFor(service, depth));
 
   let body;
@@ -308,13 +308,9 @@ export function SidePanel(props: SidePanelProps) {
       <Title order={2} size="h5" mb="sm">
         Servis ayrıntıları
       </Title>
-      {props.service === null ? (
-        <EmptyState>Etki analizini görmek için haritadan veya tablodan bir servis seçin.</EmptyState>
-      ) : (
-        <ScrollArea style={{ flex: 1, minHeight: 0 }} offsetScrollbars>
-          <SelectedService {...props} service={props.service} />
-        </ScrollArea>
-      )}
+      <ScrollArea style={{ flex: 1, minHeight: 0 }} offsetScrollbars>
+        <SelectedService {...props} />
+      </ScrollArea>
     </Paper>
   );
 }

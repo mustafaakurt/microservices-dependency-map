@@ -24,6 +24,20 @@ const IMPACT_FILLS = [
   ['impact-potential', 'potential'],
 ] as const;
 
+const SPOF_BADGE_SIZE = 20;
+/** Kafka kenarının kavis genliği (px); işaret kavisin kenar yönüne göre hangi tarafa döneceğini seçer. */
+const ASYNC_CURVE = 40;
+
+/** SPOF rozeti: sözlükteki SPOF renginde daire ve ünlem; renk tek başına anlam taşımasın diye işaretli. */
+export function spofBadge(fill: string, ink: string): string {
+  const svg =
+    `<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24">` +
+    `<circle cx="12" cy="12" r="10.5" fill="${fill}" stroke="${ink}" stroke-width="2"/>` +
+    `<rect x="10.6" y="5.5" width="2.8" height="8" rx="1.2" fill="${ink}"/>` +
+    `<circle cx="12" cy="17.2" r="1.6" fill="${ink}"/></svg>`;
+  return `data:image/svg+xml,${encodeURIComponent(svg)}`;
+}
+
 export function buildMapStyles(scheme: ColorScheme): StylesheetJson {
   const n = (key: keyof typeof mapNeutralColors) => mapNeutralColors[key][scheme];
 
@@ -54,6 +68,23 @@ export function buildMapStyles(scheme: ColorScheme): StylesheetJson {
     { selector: 'node.external', style: { shape: 'hexagon' } },
     { selector: 'node.cycle', style: { 'border-width': 5, 'border-color': semanticColor('cycle', scheme) } },
     {
+      // Köşe rozeti: düğümün dışına taşar ama kenar sınırı (bounds-expansion) fit hesabına dahildir.
+      selector: 'node[?spofCandidate]',
+      style: {
+        'background-image': spofBadge(semanticColor('spof', scheme), n('labelBackground')),
+        'background-width': SPOF_BADGE_SIZE,
+        'background-height': SPOF_BADGE_SIZE,
+        'background-fit': 'none',
+        'background-position-x': '100%',
+        'background-position-y': '0%',
+        'background-offset-x': SPOF_BADGE_SIZE / 2,
+        'background-offset-y': -SPOF_BADGE_SIZE / 2,
+        'background-clip': 'none',
+        'background-image-containment': 'over',
+        'bounds-expansion': SPOF_BADGE_SIZE / 2,
+      },
+    },
+    {
       selector: 'edge',
       style: {
         width: 'mapData(confidence, 1, 10, 1, 6)',
@@ -62,22 +93,30 @@ export function buildMapStyles(scheme: ColorScheme): StylesheetJson {
         'target-arrow-shape': 'triangle',
         'target-arrow-color': n('edge'),
         'arrow-scale': 1.1,
+        'z-index': 1,
       },
     },
     { selector: 'edge[dependencyClass = "KESIN"]', style: { 'line-style': 'solid' } },
     {
+      // İnce ve kesikli olduğu için başka bir kenarın altında kalırsa kaybolur; üstte çizilir.
       selector: 'edge[dependencyClass = "POTANSIYEL"]',
-      style: { 'line-style': 'dashed', 'line-dash-pattern': [8, 5] },
+      style: { 'line-style': 'dashed', 'line-dash-pattern': [8, 5], 'z-index': 5 },
     },
     {
+      // Kafka zincirleri (ör. döngü kapatan tüketici kenarı) düz çizilince aradaki düğümün üstünden
+      // geçebilir; kavis kenarı düğümlerden ve paralel kenarlardan ayırır, etiket çizgiden kaydırılır.
       selector: 'edge.async',
       style: {
+        'curve-style': 'unbundled-bezier',
+        'control-point-distances': ASYNC_CURVE,
+        'control-point-weights': 0.5,
         'line-color': asyncEdgeColor(scheme),
         'target-arrow-color': asyncEdgeColor(scheme),
         label: 'data(viaLabel)',
         'font-size': 10,
         color: asyncEdgeColor(scheme),
         'text-rotation': 'autorotate',
+        'text-margin-y': -10,
         'text-background-color': n('labelBackground'),
         'text-background-opacity': 0.85,
         'text-background-padding': '2px',
@@ -94,11 +133,13 @@ export function buildMapStyles(scheme: ColorScheme): StylesheetJson {
         'border-width': key === 'changed' ? 6 : 3,
         'border-style': semantics[key].lineStyle === 'dashed' ? 'dashed' : 'solid',
         opacity: 1,
+        'background-image': 'none',
       },
     })),
     {
       selector: 'node.impact-none',
       style: {
+        'background-image': 'none',
         'background-color': n('unaffected'),
         'border-color': n('unaffected'),
         'border-width': 1,

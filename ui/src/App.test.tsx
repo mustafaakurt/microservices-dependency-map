@@ -10,12 +10,13 @@ import { notificationImpact } from './test/fixtures';
 import { renderWithProviders } from './test/render';
 
 describe('App (mock mod)', () => {
-  it('harita, yan panel ve tablo alanlarını gösterir', () => {
+  it('açılışta yalnızca harita görünür: yan panel ve kritiklik alanı DOM\'da yok', async () => {
     renderWithProviders(<App />);
 
     expect(screen.getByRole('region', { name: 'Bağımlılık haritası' })).toBeInTheDocument();
-    expect(screen.getByRole('complementary', { name: 'Servis ayrıntıları' })).toBeInTheDocument();
-    expect(screen.getByRole('region', { name: 'Kritiklik tablosu' })).toBeInTheDocument();
+    await screen.findByTestId('graph-summary');
+    expect(screen.queryByRole('complementary', { name: 'Servis ayrıntıları' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('region', { name: 'Kritiklik tablosu' })).not.toBeInTheDocument();
   });
 
   it('örnek yanıtları TanStack Query üzerinden okur', async () => {
@@ -24,9 +25,6 @@ describe('App (mock mod)', () => {
     const map = screen.getByRole('region', { name: 'Bağımlılık haritası' });
     expect(within(map).getByRole('status')).toHaveTextContent('yükleniyor');
     expect(await within(map).findByTestId('graph-summary')).toHaveTextContent('8 servis, 12 bağımlılık');
-
-    const table = screen.getByRole('region', { name: 'Kritiklik tablosu' });
-    expect(await within(table).findByTestId('criticality-summary')).toHaveTextContent('8 servis');
   });
 
   it('tema anahtarı erişilebilir adla görünür', () => {
@@ -37,15 +35,59 @@ describe('App (mock mod)', () => {
 
 describe('App (servis seçimi ve etki boyama)', () => {
   async function renderAndSelect(service: string, client = createFakeClient()) {
-    renderWithProviders(<App />, { client });
+    const { queryClient } = renderWithProviders(<App />, { client });
     await screen.findByTestId('graph-summary');
     act(() => {
       lastCy().getElementById(service).emit('tap');
     });
-    return client;
+    return Object.assign(client, { queryClient });
   }
 
   const sidePanel = () => screen.getByRole('complementary', { name: 'Servis ayrıntıları' });
+  const panelClosed = () =>
+    expect(screen.queryByRole('complementary', { name: 'Servis ayrıntıları' })).not.toBeInTheDocument();
+
+  it('servis seçilince servis ayrıntıları paneli açılır', async () => {
+    renderWithProviders(<App />, { client: createFakeClient() });
+    await screen.findByTestId('graph-summary');
+    panelClosed();
+
+    act(() => {
+      lastCy().getElementById('account').emit('tap');
+    });
+
+    expect(sidePanel()).toBeInTheDocument();
+    expect(within(sidePanel()).getByRole('heading', { name: 'account' })).toBeInTheDocument();
+  });
+
+  it('kapat düğmesi paneli kapatır, seçimi temizler ve harita risk moduna döner', async () => {
+    await renderAndSelect('account');
+    await within(sidePanel()).findByText('Yüksek risk');
+
+    fireEvent.click(within(sidePanel()).getByRole('button', { name: 'Seçimi kaldır' }));
+
+    panelClosed();
+    expect(lastCy().nodes('.impact-changed, .impact-direct, .impact-none')).toHaveLength(0);
+  });
+
+  it('yeni graf verisi gelince harita yeniden kurulmaz; seçim, panel ve boyama korunur', async () => {
+    const client = await renderAndSelect('account');
+    await within(sidePanel()).findByText('Yüksek risk');
+    const cy = lastCy();
+
+    // S3 sonrası: #9 kesinleşir, düğüm kümesi aynı kalır.
+    const after = structuredClone(examples.graph);
+    const edge9 = after.edges.find((e) => e.id === 'transfer->notification')!;
+    Object.assign(edge9, { sources: ['TRACE', 'STATIC'], confidence: 8, class: 'KESIN' });
+    client.getGraph.mockResolvedValue(after);
+    await act(() => client.queryClient.invalidateQueries({ queryKey: ['graph'] }));
+
+    await waitFor(() => expect(cy.getElementById('transfer->notification').data('dependencyClass')).toBe('KESIN'));
+    // Nesnenin kendisi karşılaştırılmaz: başarısızlıkta Cytoscape örneğinin dökümü belleği taşırır.
+    expect(lastCy() === cy).toBe(true);
+    expect(cy.getElementById('account').hasClass('impact-changed')).toBe(true);
+    expect(within(sidePanel()).getByRole('heading', { name: 'account' })).toBeInTheDocument();
+  });
 
   it('seçim yokken harita lejantı risk modundadır', async () => {
     renderWithProviders(<App />, { client: createFakeClient() });
@@ -88,18 +130,19 @@ describe('App (servis seçimi ve etki boyama)', () => {
       lastCy().emit('tap');
     });
 
-    expect(sidePanel()).toHaveTextContent('bir servis seçin');
+    panelClosed();
     expect(lastCy().nodes('.impact-changed, .impact-direct, .impact-none')).toHaveLength(0);
     expect(screen.getByRole('list', { name: 'Harita lejantı: risk modu' })).toBeInTheDocument();
   });
 
-  it('Esc seçimi kaldırır', async () => {
+  it('Esc paneli kapatır ve seçimi kaldırır', async () => {
     await renderAndSelect('account');
     await within(sidePanel()).findByText('Yüksek risk');
 
     fireEvent.keyDown(document.body, { key: 'Escape' });
 
-    expect(sidePanel()).toHaveTextContent('bir servis seçin');
+    panelClosed();
+    expect(lastCy().nodes('.impact-changed')).toHaveLength(0);
   });
 });
 
@@ -138,9 +181,6 @@ describe('App (gerçek mod)', () => {
     expect(alert).toHaveTextContent('Graf henüz hazır değil');
     expect(alert).toHaveTextContent('GRAPH_NOT_READY');
     expect(alert).toHaveTextContent("Neo4j'ye yazılmasını bekleyin");
-
-    const table = screen.getByRole('region', { name: 'Kritiklik tablosu' });
-    expect(await within(table).findByRole('alert')).toHaveTextContent('Graf henüz hazır değil');
   });
 
   it('platform kapalıyken platforma ulaşılamadığını söyler', async () => {
@@ -165,7 +205,6 @@ describe('App (gerçek mod)', () => {
     const map = screen.getByRole('region', { name: 'Bağımlılık haritası' });
     expect(await within(map).findByTestId('graph-summary')).toHaveTextContent('8 servis, 12 bağımlılık');
     expect(fetchMock).toHaveBeenCalledWith('http://api.test/api/v1/graph', expect.anything());
-    expect(fetchMock).toHaveBeenCalledWith('http://api.test/api/v1/criticality', expect.anything());
     expect(screen.queryByText(/mock veri/i)).not.toBeInTheDocument();
   });
 

@@ -4,9 +4,10 @@ import { useApiClient } from './api/ApiClientContext';
 import { impactParamsFor, useImpact } from './api/queries';
 import { IngestStatusIndicator } from './components/IngestStatusIndicator';
 import { ColorSchemeToggle } from './layout/ColorSchemeToggle';
-import { CriticalityArea } from './layout/CriticalityArea';
 import { MapArea } from './layout/MapArea';
 import { SidePanel } from './layout/SidePanel';
+
+const SIDE_PANEL_WIDTH = 400;
 
 export function App() {
   const { mode } = useApiClient();
@@ -50,26 +51,25 @@ export function App() {
       </AppShell.Header>
 
       <AppShell.Main>
+        {/* Açılışta yalnızca harita tam genişliktedir. Servis seçilince ayrıntı paneli sağda açılır ve
+            haritayı kapatmadan daraltır; harita ResizeObserver ile yeniden sığar. Kritiklik tablosu F4'te gelir. */}
         <Box
           style={{
             display: 'grid',
             gap: 'var(--mantine-spacing-md)',
-            gridTemplateColumns: 'minmax(0, 1fr) 380px',
-            gridTemplateRows: 'minmax(0, 3fr) minmax(0, 2fr)',
-            gridTemplateAreas: '"map side" "table side"',
+            gridTemplateColumns: selected === null ? 'minmax(0, 1fr)' : `minmax(0, 1fr) ${SIDE_PANEL_WIDTH}px`,
             height: 'calc(100dvh - 56px - 2 * var(--mantine-spacing-md))',
-            minHeight: 560,
+            minHeight: 480,
           }}
         >
-          <Box style={{ gridArea: 'map', minHeight: 0 }}>
+          <Box style={{ minHeight: 0, minWidth: 0 }}>
             <MapArea impact={mapImpact} onServiceSelect={setSelected} onClearSelection={clearSelection} />
           </Box>
-          <Box style={{ gridArea: 'side', minHeight: 0 }}>
-            <SidePanel service={selected} depth={depth} onDepthChange={setDepth} onClear={clearSelection} />
-          </Box>
-          <Box style={{ gridArea: 'table', minHeight: 0 }}>
-            <CriticalityArea />
-          </Box>
+          {selected !== null ? (
+            <Box style={{ minHeight: 0 }}>
+              <SidePanel service={selected} depth={depth} onDepthChange={setDepth} onClear={clearSelection} />
+            </Box>
+          ) : null}
         </Box>
       </AppShell.Main>
     </AppShell>
