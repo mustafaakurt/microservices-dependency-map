@@ -35,3 +35,16 @@ Tolerans: hata oranı tabanın 5.0 puan içinde, hacim tabanın en az %70.0'i. S
 | transfer | 54 | %0.0 | 72 | 0 | %0.0 | UP | OK |
 
 Ortam eski hâline döndü mü: evet.
+
+### #9 yolunun pencerede çalışma sayısı (sonradan eklendi)
+
+`transfer → notification` senkron çağrısı (#9) yalnızca yüksek tutarlı transferde çalışır. Tempo'dan bu çalıştırmanın pencerelerinde iki sorguyla sayıldı (limit 5000):
+
+- transfer client span: `{resource.service.name="transfer" && kind=client && span.server.address="notification"}`
+- notification server span: `{resource.service.name="notification" && kind=server && span.http.route="/notifications"}`
+
+| Pencere | transfer → notification client span | notification `/notifications` server span |
+| --- | --- | --- |
+| Taban 17:09:30–17:10:30 | 0 | 0 |
+| Chaos 17:10:56–17:11:56 | 0 | 0 |
+| Pozitif kontrol 15:25–15:35 (bilinen S3 transferleri) | 3 | 3 |
