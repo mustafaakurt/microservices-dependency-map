@@ -41,8 +41,12 @@ public class TempoClient {
         return new TempoClient(RestClient.builder().baseUrl(baseUrl).requestFactory(factory).build());
     }
 
-    /** Penceredeki trace id'leri; Tempo'nun döndürdüğü sırayla. */
-    public List<String> search(String traceQl, Instant start, Instant end, int limit) {
+    /** Arama sonucundaki bir trace; başlangıç zamanı yanıtta yoksa null. */
+    public record SearchHit(String traceId, Instant startTime) {
+    }
+
+    /** Penceredeki trace'ler; Tempo'nun döndürdüğü sırayla. */
+    public List<SearchHit> search(String traceQl, Instant start, Instant end, int limit) {
         String body;
         try {
             // TraceQL ({, }, |, =) şablon değişkeni olarak verilir ki değer olarak kodlansın.
@@ -67,14 +71,23 @@ public class TempoClient {
         if (traces == null || !traces.isArray()) {
             throw new TraceSourceException("Tempo arama yanıtında traces listesi yok");
         }
-        List<String> ids = new ArrayList<>();
+        List<SearchHit> hits = new ArrayList<>();
         for (JsonNode t : traces) {
             String id = t.path("traceID").asText("");
             if (!id.isEmpty()) {
-                ids.add(id);
+                hits.add(new SearchHit(id, startTime(t.path("startTimeUnixNano").asText(""))));
             }
         }
-        return ids;
+        return hits;
+    }
+
+    private static Instant startTime(String unixNanos) {
+        try {
+            long nanos = Long.parseLong(unixNanos);
+            return Instant.ofEpochSecond(Math.floorDiv(nanos, 1_000_000_000L), Math.floorMod(nanos, 1_000_000_000L));
+        } catch (NumberFormatException e) {
+            return null;
+        }
     }
 
     /** Trace'in ham JSON'u; trace artık yoksa (404) boş. */

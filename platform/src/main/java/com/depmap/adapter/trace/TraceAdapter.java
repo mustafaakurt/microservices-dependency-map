@@ -65,8 +65,12 @@ public class TraceAdapter implements SourceAdapter {
         Instant end = clock.instant();
         Instant start = end.minus(lookback);
         String query = mostRecent ? SEARCH_QUERY + MOST_RECENT_HINT : SEARCH_QUERY;
-        List<String> ids = new ArrayList<>(new LinkedHashSet<>(client.search(query, start, end, searchLimit)));
-        if (ids.size() >= searchLimit) {
+        List<TempoClient.SearchHit> hits = client.search(query, start, end, searchLimit);
+        List<String> ids = new ArrayList<>(
+                new LinkedHashSet<>(hits.stream().map(TempoClient.SearchHit::traceId).toList()));
+        boolean limitReached = ids.size() >= searchLimit;
+        logCoverage(ids.size(), hits, end, limitReached);
+        if (limitReached) {
             // Logdaki ayrıntı operatör içindir; arayüzde görünen metin kısa ve kaynaktan bağımsızdır.
             warnings = List.of("TRACE: Tempo arama sınırına (" + searchLimit
                     + ") ulaşıldı; pencerenin bir kısmı görülmemiş olabilir");
@@ -91,6 +95,22 @@ public class TraceAdapter implements SourceAdapter {
         log.info("Tempo: {} trace, {} span, {} ham ilişki ({} .. {})", ids.size() - missing, spans.size(),
                 relations.size(), start, end);
         return relations;
+    }
+
+    /**
+     * Turun gerçekte kapsadığı süreyi gösterir: sınır doluysa bu, pencereden kısa olabilir ve limitin
+     * trace hızına göre ayarlanması gerekip gerekmediği buradan okunur.
+     */
+    private static void logCoverage(int count, List<TempoClient.SearchHit> hits, Instant end, boolean limitReached) {
+        List<Instant> starts = hits.stream().map(TempoClient.SearchHit::startTime).filter(Objects::nonNull).toList();
+        String newest = starts.stream().max(Instant::compareTo).map(t -> ageSeconds(t, end) + " sn önce").orElse("-");
+        String oldest = starts.stream().min(Instant::compareTo).map(t -> ageSeconds(t, end) + " sn önce").orElse("-");
+        log.info("Tempo araması: {} trace, en yeni {}, en eski {}, sınır doldu: {}", count, newest, oldest,
+                limitReached ? "evet" : "hayır");
+    }
+
+    private static long ageSeconds(Instant time, Instant end) {
+        return Duration.between(time, end).getSeconds();
     }
 
     @Override
