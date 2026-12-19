@@ -33,16 +33,18 @@ public class TraceAdapter implements SourceAdapter {
     private final TempoClient client;
     private final Duration lookback;
     private final int searchLimit;
+    private final boolean mostRecent;
     private final Clock clock;
     private volatile List<String> warnings = List.of();
 
-    public TraceAdapter(TempoClient client, Duration lookback, int searchLimit, Clock clock) {
+    public TraceAdapter(TempoClient client, Duration lookback, int searchLimit, boolean mostRecent, Clock clock) {
         this.client = Objects.requireNonNull(client, "client");
         this.lookback = Objects.requireNonNull(lookback, "lookback");
         if (searchLimit < 1) {
             throw new IllegalArgumentException("searchLimit en az 1 olmalı: " + searchLimit);
         }
         this.searchLimit = searchLimit;
+        this.mostRecent = mostRecent;
         this.clock = Objects.requireNonNull(clock, "clock");
     }
 

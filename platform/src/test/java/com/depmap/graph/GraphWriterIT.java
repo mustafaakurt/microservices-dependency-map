@@ -81,7 +81,7 @@ class GraphWriterIT {
         RestClient.Builder builder = RestClient.builder().baseUrl(TempoFixtures.BASE_URL);
         MockRestServiceServer server = MockRestServiceServer.bindTo(builder).ignoreExpectOrder(true).build();
         TempoFixtures.serve(server, "load");
-        traceRecords = new TraceAdapter(new TempoClient(builder.build()), Duration.ofMinutes(15), 500,
+        traceRecords = new TraceAdapter(new TempoClient(builder.build()), Duration.ofMinutes(15), 500, true,
                 Clock.fixed(NOW, ZoneOffset.UTC)).collect();
         catalog = new CatalogAdapter(CONFIG.resolve("services.yaml")).services();
     }

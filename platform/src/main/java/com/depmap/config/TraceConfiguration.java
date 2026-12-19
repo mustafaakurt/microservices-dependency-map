@@ -19,6 +19,6 @@ public class TraceConfiguration {
     TraceAdapter traceAdapter(PlatformProperties properties) {
         PlatformProperties.Tempo tempo = properties.tempo();
         return new TraceAdapter(TempoClient.create(tempo.url(), tempo.timeout()), tempo.lookback(),
-                tempo.searchLimit(), Clock.systemUTC());
+                tempo.searchLimit(), tempo.mostRecent(), Clock.systemUTC());
     }
 }

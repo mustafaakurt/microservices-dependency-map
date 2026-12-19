@@ -8,6 +8,8 @@ import static org.springframework.test.web.client.match.MockRestRequestMatchers.
 import static org.springframework.test.web.client.response.MockRestResponseCreators.withResourceNotFound;
 import static org.springframework.test.web.client.response.MockRestResponseCreators.withSuccess;
 
+import java.net.URI;
+import java.nio.charset.StandardCharsets;
 import java.nio.file.Path;
 import java.time.Clock;
 import java.time.Duration;
@@ -23,6 +25,8 @@ import org.springframework.boot.test.system.OutputCaptureExtension;
 import org.springframework.http.MediaType;
 import org.springframework.test.web.client.MockRestServiceServer;
 import org.springframework.web.client.RestClient;
+import org.springframework.web.util.UriComponentsBuilder;
+import org.springframework.web.util.UriUtils;
 
 import com.depmap.adapter.RawRelation;
 import com.depmap.adapter.RelationType;
@@ -42,7 +46,12 @@ class TraceAdapterTest {
     private final MockRestServiceServer server = MockRestServiceServer.bindTo(builder).ignoreExpectOrder(true).build();
 
     private TraceAdapter adapter(int limit) {
-        return new TraceAdapter(new TempoClient(builder.build()), LOOKBACK, limit, Clock.fixed(NOW, ZoneOffset.UTC));
+        return adapter(limit, true);
+    }
+
+    private TraceAdapter adapter(int limit, boolean mostRecent) {
+        return new TraceAdapter(new TempoClient(builder.build()), LOOKBACK, limit, mostRecent,
+                Clock.fixed(NOW, ZoneOffset.UTC));
     }
 
     @Test
@@ -199,7 +208,7 @@ class TraceAdapterTest {
         RestClient client = builder.build();
         Clock clock = Clock.fixed(NOW, ZoneOffset.UTC);
 
-        TraceAdapter atLimit = new TraceAdapter(new TempoClient(client), LOOKBACK, 1, clock);
+        TraceAdapter atLimit = new TraceAdapter(new TempoClient(client), LOOKBACK, 1, true, clock);
         atLimit.collect();
         assertThat(atLimit.warnings()).hasSize(1);
 
@@ -209,6 +218,40 @@ class TraceAdapterTest {
                 .andRespond(withSuccess("{\"traces\":[]}", MediaType.APPLICATION_JSON));
         atLimit.collect();
         assertThat(atLimit.warnings()).isEmpty();
+    }
+
+    @Test
+    void searchAsksTempoForTheMostRecentTracesInTheWindow() {
+        // Tempo 2.8 TraceQL sorgu ipucu; /api/search'te ayrı bir URL parametresi yok.
+        expectSearch("{ kind = client || kind = producer || kind = consumer } with (most_recent=true)");
+
+        adapter(LIMIT, true).collect();
+
+        server.verify();
+    }
+
+    @Test
+    void searchWithoutMostRecentSendsThePlainQuery() {
+        expectSearch("{ kind = client || kind = producer || kind = consumer }");
+
+        adapter(LIMIT, false).collect();
+
+        server.verify();
+    }
+
+    /** Pencere ve limit ipucundan bağımsız aynı kalır; q kodlanmış geldiği için çözülerek karşılaştırılır. */
+    private void expectSearch(String expectedQuery) {
+        server.expect(once(), requestTo(Matchers.startsWith(TempoFixtures.BASE_URL + "/api/search?")))
+                .andExpect(request -> assertThat(decodedQueryParam(request.getURI(), "q")).isEqualTo(expectedQuery))
+                .andExpect(queryParam("start", String.valueOf(NOW.minus(LOOKBACK).getEpochSecond())))
+                .andExpect(queryParam("end", String.valueOf(NOW.getEpochSecond())))
+                .andExpect(queryParam("limit", String.valueOf(LIMIT)))
+                .andRespond(withSuccess("{\"traces\":[]}", MediaType.APPLICATION_JSON));
+    }
+
+    private static String decodedQueryParam(URI uri, String name) {
+        String raw = UriComponentsBuilder.fromUri(uri).build().getQueryParams().getFirst(name);
+        return raw == null ? null : UriUtils.decode(raw, StandardCharsets.UTF_8);
     }
 
     private static boolean contains(List<RawRelation> result, GroundTruth.Relation r) {

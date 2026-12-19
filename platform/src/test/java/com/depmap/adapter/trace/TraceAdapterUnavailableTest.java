@@ -34,7 +34,7 @@ class TraceAdapterUnavailableTest {
             closedPort = socket.getLocalPort();
         }
         TempoClient client = TempoClient.create("http://localhost:" + closedPort, Duration.ofSeconds(2));
-        TraceAdapter adapter = new TraceAdapter(client, LOOKBACK, 500, Clock.systemUTC());
+        TraceAdapter adapter = new TraceAdapter(client, LOOKBACK, 500, true, Clock.systemUTC());
 
         assertThatThrownBy(adapter::collect)
                 .isInstanceOf(TraceSourceException.class)
@@ -48,7 +48,7 @@ class TraceAdapterUnavailableTest {
         server.expect(manyTimes(), requestTo(Matchers.startsWith(TempoFixtures.BASE_URL + "/api/search?")))
                 .andRespond(withServerError());
 
-        TraceAdapter adapter = new TraceAdapter(new TempoClient(builder.build()), LOOKBACK, 500, Clock.systemUTC());
+        TraceAdapter adapter = new TraceAdapter(new TempoClient(builder.build()), LOOKBACK, 500, true, Clock.systemUTC());
 
         assertThatThrownBy(adapter::collect).isInstanceOf(TraceSourceException.class).hasMessageContaining("500");
     }
@@ -62,7 +62,7 @@ class TraceAdapterUnavailableTest {
         server.expect(manyTimes(), requestTo(TempoFixtures.BASE_URL + "/api/v2/traces/abc"))
                 .andRespond(withServerError());
 
-        TraceAdapter adapter = new TraceAdapter(new TempoClient(builder.build()), LOOKBACK, 500, Clock.systemUTC());
+        TraceAdapter adapter = new TraceAdapter(new TempoClient(builder.build()), LOOKBACK, 500, true, Clock.systemUTC());
 
         assertThatThrownBy(adapter::collect).isInstanceOf(TraceSourceException.class);
     }
@@ -74,7 +74,7 @@ class TraceAdapterUnavailableTest {
         server.expect(manyTimes(), requestTo(Matchers.startsWith(TempoFixtures.BASE_URL + "/api/search?")))
                 .andRespond(withSuccess("<html>proxy hatası</html>", MediaType.TEXT_HTML));
 
-        TraceAdapter adapter = new TraceAdapter(new TempoClient(builder.build()), LOOKBACK, 500, Clock.systemUTC());
+        TraceAdapter adapter = new TraceAdapter(new TempoClient(builder.build()), LOOKBACK, 500, true, Clock.systemUTC());
 
         assertThatThrownBy(adapter::collect).isInstanceOf(TraceSourceException.class);
     }

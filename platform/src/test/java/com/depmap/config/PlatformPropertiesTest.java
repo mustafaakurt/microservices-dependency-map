@@ -27,6 +27,7 @@ class PlatformPropertiesTest {
                         "TEMPO_URL=http://tempo.example:3200",
                         "TEMPO_LOOKBACK=1h",
                         "TEMPO_SEARCH_LIMIT=1000",
+                        "TEMPO_MOST_RECENT=false",
                         "TEMPO_TIMEOUT=20s",
                         "STATIC_SCAN_ROOTS=/repos/orders,/repos/all",
                         "SERVICES_YAML_PATH=/cfg/services.yaml",
@@ -51,6 +52,7 @@ class PlatformPropertiesTest {
                     assertThat(p.tempo().url()).isEqualTo("http://tempo.example:3200");
                     assertThat(p.tempo().lookback()).isEqualTo(Duration.ofHours(1));
                     assertThat(p.tempo().searchLimit()).isEqualTo(1000);
+                    assertThat(p.tempo().mostRecent()).isFalse();
                     assertThat(p.tempo().timeout()).isEqualTo(Duration.ofSeconds(20));
                     assertThat(p.staticScan().roots()).containsExactly(Path.of("/repos/orders"), Path.of("/repos/all"));
                     assertThat(p.catalog().servicesFile()).isEqualTo(Path.of("/cfg/services.yaml"));
@@ -93,6 +95,12 @@ class PlatformPropertiesTest {
             assertThat(p.catalog().dependenciesFile()).isEqualTo(Path.of("config/dependencies.yaml"));
             assertThat(p.catalog().defaultTier()).isEqualTo(2);
         });
+    }
+
+    @Test
+    void tempoSearchAsksForMostRecentTracesByDefault() {
+        // Sınır dolduğunda Tempo aksi halde pencerenin eski bir dilimini döndürür (C8 gözlemi).
+        runner.run(ctx -> assertThat(ctx.getBean(PlatformProperties.class).tempo().mostRecent()).isTrue());
     }
 
     @Test
