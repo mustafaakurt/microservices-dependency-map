@@ -22,3 +22,6 @@ dist/
 .DS_Store
 Thumbs.db
 ui/.vite/
+
+# Python (testbed betikleri ve testleri)
+__pycache__/

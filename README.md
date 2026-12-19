@@ -31,6 +31,7 @@ docker compose up -d --build
 - Arayüz: <http://localhost:8088>. API arayüzle aynı adresten (`/api/v1`) erişilir; doğrudan erişim için platform: <http://localhost:8080/api/v1>, Swagger: <http://localhost:8080/swagger-ui.html>. Grafana: <http://localhost:3000>.
 - Ortamın doğru kalktığını kontrol etmek için duman testi: `testbed/scripts/verify-stack.sh` (Windows: `powershell -ExecutionPolicy Bypass -File testbed/scripts/verify-stack.ps1`). Betik platform ve arayüz sağlıklı olana ve ilk tur bitene kadar bekler. Ardından TRACE, STATIC ve MANUAL kaynaklarının `OK` olduğunu ve `account` için 6 kesin etki ile `YUKSEK` riskini kontrol eder, container başına belleği yazar.
 - S3 (gizli bağımlılık) için yüksek tutarlı tek transfer: `docker compose run --rm high-amount-transfer`, ardından arayüzde "Yenile".
+- S7 (hata enjeksiyonu): `python testbed/scripts/chaos_impact.py --service account --out docs/reports/chaos-account.md`. Betik servise %100 hata verir, Tempo'dan hata oranı artan veya trafiği düşen servisleri bulur, `/impact` tahminiyle tablo olarak karşılaştırır, sonunda chaos'u kapatıp ortamın eski hâline döndüğünü doğrular (~4 dk). Sonuçlar: `docs/notes/G1.md`.
 
 Portlar host'ta değiştirilebilir (`.env`): `UI_HOST_PORT` (8088), `PLATFORM_HOST_PORT` (8080), `NEO4J_HTTP_HOST_PORT` / `NEO4J_BOLT_HOST_PORT` (7474/7687). Test ortamı portları `testbed/docker-compose.*.yml` dosyalarının başında yazılıdır.
 
