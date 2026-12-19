@@ -50,7 +50,11 @@ G3'ten önce Neo4j ayrı bir compose projesindeydi (`depmap-platform`). O projed
 
 ### Bellek ve disk
 
-Ölçüm temiz klon testinden sonra yazılacak (G3).
+Değerler 19.12.2026'da temiz klonda, Windows 10 ve Docker Desktop üzerinde ölçüldü (ayrıntı: [`docs/notes/G3.md`](docs/notes/G3.md)).
+
+- **Bellek:** ilk toplama turundan hemen sonra `docker stats` toplamı 4.725,8 MiB (≈4,6 GiB). Bunun 2.979,6 MiB'ı yedi test servisinin JVM'leri; Neo4j 627,6 MiB, Kafka 453,1 MiB, platform 296,8 MiB, arayüz 9,1 MiB. Ölçüm 16 GB bellekli makinede yapıldı.
+- **Disk:** ortamın imajları yaklaşık 2,7 GB (`docker system df`: 3,18 GB imajın 510 MB'ı bu ortamın kullanmadığı imajlardı; katmanlar paylaşıldığı için tek tek imaj boyutlarının toplamından küçüktür). Çalışırken yaklaşık 15 dakika sonra Neo4j volume'u 541 MB, Tempo volume'u 3,6 MB, Kafka container'ının yazılabilir katmanı 1,11 GB'tı. Derleme önbelleği (Maven ve npm bağımlılıkları dahil) 3,66 GB'tı.
+- **Süre:** ölçümdeki makinede temel imajlar ve derleme önbelleği hazırdı; `docker compose up -d --build` 4 dk 20 sn'de döndü, ilk toplama turu `up`'tan 5 dk 26 sn sonra bitti. Önbelleği boş bir makinede ilk kurulum daha uzun sürer; süreyi imajların indirilmesi (ağ hızı) ile Maven ve npm bağımlılıklarının indirilip derlenmesi belirler.
 
 ## Derleme
 
