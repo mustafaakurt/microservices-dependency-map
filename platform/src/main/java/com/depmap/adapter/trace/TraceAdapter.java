@@ -34,6 +34,7 @@ public class TraceAdapter implements SourceAdapter {
     private final Duration lookback;
     private final int searchLimit;
     private final Clock clock;
+    private volatile List<String> warnings = List.of();
 
     public TraceAdapter(TempoClient client, Duration lookback, int searchLimit, Clock clock) {
         this.client = Objects.requireNonNull(client, "client");
@@ -52,10 +53,14 @@ public class TraceAdapter implements SourceAdapter {
 
     @Override
     public List<RawRelation> collect() {
+        warnings = List.of();
         Instant end = clock.instant();
         Instant start = end.minus(lookback);
         List<String> ids = new ArrayList<>(new LinkedHashSet<>(client.search(SEARCH_QUERY, start, end, searchLimit)));
         if (ids.size() >= searchLimit) {
+            // Logdaki ayrıntı operatör içindir; arayüzde görünen metin kısa ve kaynaktan bağımsızdır.
+            warnings = List.of("TRACE: Tempo arama sınırına (" + searchLimit
+                    + ") ulaşıldı; pencerenin bir kısmı görülmemiş olabilir");
             log.warn("Tempo araması limite dayandı ({} trace, TEMPO_SEARCH_LIMIT={}): ilişkiler {} penceresinin "
                     + "bir örneğinden çıkarıldı, nadir yollar kaçabilir ve callCount gerçek hacmi yansıtmaz",
                     ids.size(), searchLimit, lookback);
@@ -77,5 +82,10 @@ public class TraceAdapter implements SourceAdapter {
         log.info("Tempo: {} trace, {} span, {} ham ilişki ({} .. {})", ids.size() - missing, spans.size(),
                 relations.size(), start, end);
         return relations;
+    }
+
+    @Override
+    public List<String> warnings() {
+        return warnings;
     }
 }
