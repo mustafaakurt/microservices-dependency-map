@@ -28,6 +28,12 @@ public class TraceAdapter implements SourceAdapter {
     /** Servisler arası span'i olmayan trace'ler (ör. health check) limiti harcamasın. */
     static final String SEARCH_QUERY = "{ kind = client || kind = producer || kind = consumer }";
 
+    /**
+     * Tempo 2.8+ TraceQL ipucu (deneysel). Sınır dolduğunda ipucusuz arama pencerenin eski bir dilimini
+     * döndürür; ipucuyla en yeni trace'ler gelir, yeni oluşan nadir bir yol bir sonraki turda görülür.
+     */
+    static final String MOST_RECENT_HINT = " with (most_recent=true)";
+
     private static final Logger log = LoggerFactory.getLogger(TraceAdapter.class);
 
     private final TempoClient client;
@@ -58,7 +64,8 @@ public class TraceAdapter implements SourceAdapter {
         warnings = List.of();
         Instant end = clock.instant();
         Instant start = end.minus(lookback);
-        List<String> ids = new ArrayList<>(new LinkedHashSet<>(client.search(SEARCH_QUERY, start, end, searchLimit)));
+        String query = mostRecent ? SEARCH_QUERY + MOST_RECENT_HINT : SEARCH_QUERY;
+        List<String> ids = new ArrayList<>(new LinkedHashSet<>(client.search(query, start, end, searchLimit)));
         if (ids.size() >= searchLimit) {
             // Logdaki ayrıntı operatör içindir; arayüzde görünen metin kısa ve kaynaktan bağımsızdır.
             warnings = List.of("TRACE: Tempo arama sınırına (" + searchLimit

@@ -45,6 +45,9 @@ depmap:
     # sıklık bonusu (callCount >= 100) küçük limitle hiç tetiklenmez. Tavana dayanılırsa WARN loglanır ve
     # /ingest/status warnings içinde uyarı görünür.
     search-limit: ${TEMPO_SEARCH_LIMIT:500}
+    # Arama en yeni trace'leri istesin (TraceQL "with (most_recent=true)", Tempo 2.8+, deneysel). Kapalıyken
+    # sınır dolduğunda Tempo pencerenin eski bir dilimini döndürebilir; daha eski Tempo için false verilir.
+    most-recent: ${TEMPO_MOST_RECENT:true}
     # Tempo'ya giden her istek (arama ve tek trace okuma) için bağlantı ve okuma zaman aşımı.
     timeout: ${TEMPO_TIMEOUT:10s}
   static-scan:
