@@ -1,12 +1,18 @@
-# Platform altyapısı: Neo4j (C1). Platform servisi kendi Dockerfile'ı gelince buraya eklenecek.
-#   cp .env.example .env   # NEO4J_PASSWORD'ü doldurun (en az 8 karakter)
-#   docker compose up -d --wait
-#   docker compose down        # veri kalsın;  down -v: veriyi de sil
-# Test ortamı ayrı projedir (testbed/docker-compose.yml, proje adı "depmap"); host portları çakışmaz:
-#   platform 8080, neo4j 7474/7687 | testbed 8081-8087, 8090, 3000, 3200, 4317, 4318, 9092, 13133 | ui 5173
-# Host portları yalnızca 127.0.0.1'e bağlanır; aynı ağdaki başka makineler erişemez.
+# Tüm ortam tek komutla (G3): test ortamı (Kafka, OTel Collector, Tempo, Grafana, yedi servis, yük üreteci),
+# Neo4j, platform ve arayüz. Adımlar ve gereksinimler README'dedir:
+#   scripts/setup-env.sh          # bir kez: .env'i oluşturur, Neo4j parolasını rastgele üretir (Windows: .ps1)
+#   docker compose up -d --build
+#   http://localhost:8088         # arayüz; ilk toplama turu otomatik başlar
+# Sıfırlama (veriyi de sil) README'de tek kaynak olarak yazılıdır.
+# Host portları (yalnızca proje bileşenleri 127.0.0.1'e bağlanır):
+#   ui 8088 | platform 8080 | neo4j 7474/7687 | testbed 8081-8087, 3000 (Grafana), 3200, 4317, 4318, 9092, 13133
+# Test ortamı ayrıca tek başına da kalkabilir: docker compose -f testbed/docker-compose.yml up -d --build
 
-name: depmap-platform
+name: depmap
+
+include:
+  - testbed/docker-compose.yml
+  - testbed/docker-compose.load.yml
 
 services:
   neo4j:
@@ -14,7 +20,7 @@ services:
     container_name: depmap-neo4j
     environment:
       # Varsayılan parola yok: .env'de NEO4J_PASSWORD yoksa compose başlamaz.
-      NEO4J_AUTH: neo4j/${NEO4J_PASSWORD:?NEO4J_PASSWORD gerekli; .env.example dosyasini .env olarak kopyalayip doldurun}
+      NEO4J_AUTH: neo4j/${NEO4J_PASSWORD:?NEO4J_PASSWORD gerekli; once scripts/setup-env.sh (veya .ps1) calistirin}
       # Küçük bellek bütçesi: testbed zaten 7 JVM ve Kafka çalıştırıyor (16 GB makine).
       NEO4J_server_memory_heap_initial__size: ${NEO4J_HEAP_INITIAL:-256m}
       NEO4J_server_memory_heap_max__size: ${NEO4J_HEAP_MAX:-512m}
@@ -38,30 +44,100 @@ services:
       retries: 12
       start_period: 30s
     restart: unless-stopped
+    networks: [depmap]
 
-  # Platform servisi ileride (Dockerfile geldiğinde) aşağıdaki biçimde eklenecek. Healthcheck liveness'a
-  # bakar: Neo4j düşünce konteyner yeniden başlatılmasın; Neo4j durumu readiness'ta görünür.
-  # platform:
-  #   build: ...
-  #   environment:
-  #     NEO4J_URI: bolt://neo4j:7687
-  #     NEO4J_USERNAME: neo4j
-  #     NEO4J_PASSWORD: ${NEO4J_PASSWORD:?NEO4J_PASSWORD gerekli}
-  #     # Konteynerde testbed salt okunur bağlanır (volumes: ./testbed:/testbed:ro).
-  #     STATIC_SCAN_ROOTS: /testbed/channel-api,/testbed/customer,/testbed/account,/testbed/transfer,/testbed/fraud,/testbed/ledger,/testbed/notification
-  #     # Arayüzün sunulduğu adres(ler); virgülle ayrılır.
-  #     CORS_ALLOWED_ORIGINS: ${CORS_ALLOWED_ORIGINS:-http://localhost:5173}
-  #   ports:
-  #     - "127.0.0.1:${PLATFORM_HOST_PORT:-8080}:8080"
-  #   depends_on:
-  #     neo4j:
-  #       condition: service_healthy
-  #   healthcheck:
-  #     test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://localhost:8080/actuator/health/liveness"]
-  #     interval: 10s
-  #     timeout: 5s
-  #     retries: 12
-  #     start_period: 30s
+  platform:
+    build:
+      context: .
+      dockerfile: platform/Dockerfile
+    image: depmap/platform:0.1.0-SNAPSHOT
+    container_name: depmap-platform
+    environment:
+      NEO4J_URI: bolt://neo4j:7687
+      NEO4J_USERNAME: neo4j
+      NEO4J_PASSWORD: ${NEO4J_PASSWORD:?NEO4J_PASSWORD gerekli}
+      TEMPO_URL: http://tempo:3200
+      TEMPO_SEARCH_LIMIT: ${TEMPO_SEARCH_LIMIT:-1000}
+      TEMPO_MOST_RECENT: ${TEMPO_MOST_RECENT:-true}
+      # Test ortamının yedi servisi, konteyner içi yollarla (testbed salt okunur bağlanır). testbed/ üst klasörü
+      # verilseydi example-service de taranırdı.
+      STATIC_SCAN_ROOTS: /testbed/channel-api,/testbed/customer,/testbed/account,/testbed/transfer,/testbed/fraud,/testbed/ledger,/testbed/notification
+      SERVICES_YAML_PATH: /config/services.yaml
+      DEPENDENCIES_YAML_PATH: /config/dependencies.yaml
+      # Arayüz API'yi kendi nginx'i üzerinden aynı kaynaktan ister; CORS yalnızca platform portuna doğrudan
+      # erişen istemciler için gerekir: compose'daki arayüz ve yerel Vite sunucusu (npm run dev).
+      CORS_ALLOWED_ORIGINS: ${CORS_ALLOWED_ORIGINS:-http://localhost:${UI_HOST_PORT:-8088},http://localhost:5173}
+      # Platform, servisler healthy ve yük üreteci başlamış olarak açılır; ilk tur Tempo'da yük trace'leri
+      # birikince başlasın (G3 ölçümü, docs/notes/G3.md). Platformun kendi varsayılanı (15s) değişmez.
+      INGEST_INITIAL_DELAY: ${INGEST_INITIAL_DELAY:-60s}
+      INGEST_INTERVAL: ${INGEST_INTERVAL:-5m}
+    volumes:
+      - ./config:/config:ro
+      - ./testbed:/testbed:ro
+    ports:
+      - "127.0.0.1:${PLATFORM_HOST_PORT:-8080}:8080"
+    depends_on:
+      neo4j:
+        condition: service_healthy
+      tempo:
+        condition: service_healthy
+      channel-api:
+        condition: service_healthy
+      customer:
+        condition: service_healthy
+      account:
+        condition: service_healthy
+      transfer:
+        condition: service_healthy
+      fraud:
+        condition: service_healthy
+      ledger:
+        condition: service_healthy
+      notification:
+        condition: service_healthy
+      load-generator:
+        condition: service_started
+    healthcheck:
+      # Mevcut readiness ucu: uygulama açık ve Neo4j'ye bağlı. Compose sağlıksız konteyneri yeniden başlatmaz;
+      # bu kontrol yalnızca arayüzün ve doğrulama betiğinin beklemesi içindir.
+      test: ["CMD-SHELL", "curl -fsS http://localhost:8080/actuator/health/readiness | grep -q UP"]
+      start_period: 120s
+      start_interval: 5s
+      interval: 10s
+      timeout: 5s
+      retries: 3
+    restart: unless-stopped
+    networks: [depmap]
+
+  ui:
+    build:
+      context: .
+      dockerfile: ui/Dockerfile
+      args:
+        # Göreli adres: istek arayüzle aynı kaynağa gider, nginx platforma iletir (ui/Dockerfile).
+        VITE_API_BASE_URL: ${VITE_API_BASE_URL:-/api/v1}
+    image: depmap/ui:0.1.0-SNAPSHOT
+    container_name: depmap-ui
+    environment:
+      PLATFORM_UPSTREAM: http://platform:8080
+    ports:
+      - "127.0.0.1:${UI_HOST_PORT:-8088}:80"
+    depends_on:
+      platform:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD-SHELL", "wget -q -O /dev/null http://127.0.0.1/ || exit 1"]
+      interval: 10s
+      timeout: 5s
+      retries: 6
+      start_period: 10s
+    restart: unless-stopped
+    networks: [depmap]
 
 volumes:
   neo4j-data:
+
+networks:
+  # Test ortamı dosyalarındakiyle birebir aynı tanım; include ile birleşir (B8).
+  depmap:
+    name: depmap-testbed
