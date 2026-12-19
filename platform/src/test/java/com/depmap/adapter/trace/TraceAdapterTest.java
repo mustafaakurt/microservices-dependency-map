@@ -147,6 +147,70 @@ class TraceAdapterTest {
         assertThat(output).contains("WARN").contains("TEMPO_SEARCH_LIMIT").contains("30");
     }
 
+    @Test
+    void reachingSearchLimitAddsIngestWarning() {
+        TempoFixtures.serve(server, "load");
+        TraceAdapter adapter = adapter(30);
+
+        adapter.collect();
+
+        assertThat(adapter.warnings()).singleElement().asString()
+                .startsWith("TRACE: ")
+                .contains("(30)")
+                .contains("pencerenin bir kısmı görülmemiş olabilir");
+    }
+
+    @Test
+    void searchBelowLimitHasNoWarning() {
+        TempoFixtures.serve(server, "load");
+        TraceAdapter adapter = adapter(LIMIT);
+
+        adapter.collect();
+
+        assertThat(adapter.warnings()).isEmpty();
+    }
+
+    @Test
+    void limitWarningNamesNoServiceOrTopic() {
+        TempoFixtures.serve(server, "load");
+        TraceAdapter adapter = adapter(30);
+
+        adapter.collect();
+
+        List<String> names = GroundTruth.relations().stream()
+                .flatMap(r -> java.util.stream.Stream.of(r.from(), r.to()))
+                .distinct()
+                .toList();
+        assertThat(adapter.warnings()).isNotEmpty().allSatisfy(w -> {
+            for (String name : names) {
+                assertThat(w).as("uyarıda '%s' geçmemeli", name).doesNotContain(name);
+            }
+        });
+    }
+
+    @Test
+    void limitWarningDoesNotCarryOverToNextRound() {
+        Path file = TempoFixtures.traceFiles("high-amount").get(0);
+        String id = file.getFileName().toString().replace(".json", "");
+        server.expect(manyTimes(), requestTo(Matchers.startsWith(TempoFixtures.BASE_URL + "/api/search?")))
+                .andRespond(withSuccess("{\"traces\":[{\"traceID\":\"" + id + "\"}]}", MediaType.APPLICATION_JSON));
+        server.expect(manyTimes(), requestTo(TempoFixtures.BASE_URL + "/api/v2/traces/" + id))
+                .andRespond(withSuccess(TempoFixtures.read(file), MediaType.APPLICATION_JSON));
+        RestClient client = builder.build();
+        Clock clock = Clock.fixed(NOW, ZoneOffset.UTC);
+
+        TraceAdapter atLimit = new TraceAdapter(new TempoClient(client), LOOKBACK, 1, clock);
+        atLimit.collect();
+        assertThat(atLimit.warnings()).hasSize(1);
+
+        // Aynı adapter, sınıra ulaşılmayan sonraki turda önceki turun uyarısını taşımamalı.
+        server.reset();
+        server.expect(manyTimes(), requestTo(Matchers.startsWith(TempoFixtures.BASE_URL + "/api/search?")))
+                .andRespond(withSuccess("{\"traces\":[]}", MediaType.APPLICATION_JSON));
+        atLimit.collect();
+        assertThat(atLimit.warnings()).isEmpty();
+    }
+
     private static boolean contains(List<RawRelation> result, GroundTruth.Relation r) {
         return result.stream().anyMatch(x -> x.type() == r.type()
                 && x.from().name().equals(r.from())
