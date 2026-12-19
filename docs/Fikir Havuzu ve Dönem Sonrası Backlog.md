@@ -1,6 +1,6 @@
 # Fikir Havuzu ve Dönem Sonrası Backlog
 
-Dec 3, 2026 · @Mustafa Kurt
+3 Ara 2026 · @Mustafa Kurt
 
 Bu doküman MVP dışında kalan, platformun kuruma değer katabilecek fikirlerini toplar; Çerçeve ve Mimari dokümanlarını **değiştirmez**. Bir fikir MVP'ye alınacaksa önce burada karar verilir, sonra ana dokümanlar güncellenir. GitHub backlog'una (6. adım) bu tablodaki "Kurum Fazı" ve "Sonraki" maddeler ayrı epic olarak aktarılacaktır.
 
@@ -30,6 +30,8 @@ Değer ve efor, dönem projesi motoru tamamlandı varsayımıyla kıyaslı tahmi
 | 18 | Kaynaktan kalkan ilişkiyi pasifleştirme | Silme olmadığı için dependencies.yaml'dan veya koddan kalkan MANUAL/STATIC ilişki depoda kalıyor; son görülme turuna göre pasif işaretlenip haritada soluk gösterilir | Orta | Düşük | Sonraki |
 | 19 | CI'da servis başına statik tarama | Kurumda her servis ayrı repoda; tarayıcı çekirdeği her servisin Bamboo hattında çalışır ve sonucunu (JSON) platforma gönderir; platform tarafında bunu alan yeni bir adapter yeter | Yüksek | Orta | Kurum Fazı |
 | 20 | RestTemplate, WebClient, RestClient ve yml adres dedektörleri | Kurumda servisler arası çağrılar yalnızca Feign ile yapılmıyor; tarayıcının dedektör arayüzüne yeni dedektörler eklenir. Hangilerinin gerektiği kurum kod tabanına bakılarak seçilir; dinamik adreslerde bulgular kısmi olabilir. Yml adres dedektörü, dış adreslerden hayalet servis üretmemek için yalnızca katalogda veya alias tablosunda bilinen adlara eşleşen kayıt üretmeli | Yüksek | Orta | Kurum Fazı |
+| 21 | Servis bazlı Tempo araması | Yüksek trafikte tek global arama sınıra dayanır ve nadir çağrılar kaçar (C8 ölçümü). Her servis için ayrı ve sınırlı arama, düşük trafikli servislerin çağrılarını da görünür kılar | Yüksek | Orta | Kurum Fazı |
+| 22 | Toplanmış servis grafı kaynağı (servicegraph / spanmetrics) | Fikir, karar değil. Trace’leri tek tek indirmek yerine gözlemlenebilirlik hattının (OTel Collector connector’ları veya Tempo metrics-generator) sürekli saydığı ilişki ve çağrı sayılarını Prometheus’tan okuyan yeni bir adapter. Maliyet trafiğe değil ilişki sayısına bağlı olur; sayım örneklemeden önce yapılıyorsa saklanmayan isteklerin ilişkileri de görünür. Çekirdek değişmez; sıklık bonusu eşiği gerçek trafikte yeniden ayarlanmalı. Uygulanabilirliği kurumdaki altyapıya bağlı (bölüm 4) | Yüksek | Orta | Kurum Fazı |
 
 ## 2. Üretim Hazırlığı (Kurum Fazı Zorunluları)
 
@@ -47,3 +49,14 @@ Kurumda canlıya almak için fikirlerden bağımsız yapılması gerekenler:
 2. Ardından 2 ve 3 numara: PR'a rapor ve eşik. Bu, benimsenmeyi belirleyen adımdır.
 3. Sonra 4, 5 ve 7 numara: bildirim, sözleşme uyumu ve EventHub kapsamı.
 4. 9 ve sonrası, platform kullanıldıkça gelen talepler görüldükten sonra sıralanır.
+
+## 4. Kurumda sorulacak açık sorular
+
+Kurum fazında trace verisinin nasıl toplanacağı henüz kararlaştırılmadı (#6, #21, #22 seçeneklerdir). Karar bu soruların cevaplarına göre verilir; cevaplar gelince Mimari belgesine karar olarak yazılır.
+
+1. Kurumdaki Tempo ve OpenTelemetry Collector sürümleri ne? Servis grafı (servicegraph connector veya Tempo metrics-generator) ve span metrikleri (spanmetrics) açık mı; açık değilse açılması mümkün mü?
+2. Örnekleme nasıl yapılıyor: oran ne, head sampling mi tail sampling mi? Saklanan trace’ler toplam trafiğin ne kadarı?
+3. Trace’ler ne kadar süre saklanıyor ve Tempo’ya API ile arama yapmak için kota veya sınır var mı?
+4. Kafka ve EventHub span’leri hangi etiketlerle üretiliyor (messaging semantic conventions)? Üretici ve tüketici span’leri birbirine bağlanıyor mu?
+5. Tempo ve Prometheus’a okuma erişimi için hangi ekipten, hangi onaylarla izin alınıyor?
+6. Servis adları (service.name) kurumda tutarlı mı, CMDB veya katalogdaki adlarla eşleşiyor mu?
