@@ -239,6 +239,48 @@ class TraceAdapterTest {
         server.verify();
     }
 
+    @Test
+    void roundLogsReturnedTraceCountTheirAgeSpanAndWhetherTheLimitWasReached(CapturedOutput output) {
+        serveSearchHits(NOW.minusSeconds(30), NOW.minusSeconds(600));
+
+        adapter(2).collect();
+
+        assertThat(output).contains("Tempo araması: 2 trace, en yeni 30 sn önce, en eski 600 sn önce, sınır doldu: evet");
+    }
+
+    @Test
+    void roundBelowTheLimitLogsThatTheLimitWasNotReached(CapturedOutput output) {
+        serveSearchHits(NOW.minusSeconds(5), NOW.minusSeconds(120));
+
+        adapter(LIMIT).collect();
+
+        assertThat(output).contains("Tempo araması: 2 trace, en yeni 5 sn önce, en eski 120 sn önce, sınır doldu: hayır");
+    }
+
+    @Test
+    void emptyRoundLogsNoAges(CapturedOutput output) {
+        serveSearchHits();
+
+        adapter(LIMIT).collect();
+
+        assertThat(output).contains("Tempo araması: 0 trace, en yeni -, en eski -, sınır doldu: hayır");
+    }
+
+    /** Arama verilen başlangıç zamanlarıyla trace döner; trace okuma 404 (log yalnızca arama sonucuna bakar). */
+    private void serveSearchHits(Instant... starts) {
+        StringBuilder json = new StringBuilder("{\"traces\":[");
+        for (int i = 0; i < starts.length; i++) {
+            long nanos = starts[i].getEpochSecond() * 1_000_000_000L + starts[i].getNano();
+            json.append(i == 0 ? "" : ",").append("{\"traceID\":\"t").append(i)
+                    .append("\",\"startTimeUnixNano\":\"").append(nanos).append("\"}");
+        }
+        json.append("]}");
+        server.expect(once(), requestTo(Matchers.startsWith(TempoFixtures.BASE_URL + "/api/search?")))
+                .andRespond(withSuccess(json.toString(), MediaType.APPLICATION_JSON));
+        server.expect(manyTimes(), requestTo(Matchers.startsWith(TempoFixtures.BASE_URL + "/api/v2/traces/")))
+                .andRespond(withResourceNotFound());
+    }
+
     /** Pencere ve limit ipucundan bağımsız aynı kalır; q kodlanmış geldiği için çözülerek karşılaştırılır. */
     private void expectSearch(String expectedQuery) {
         server.expect(once(), requestTo(Matchers.startsWith(TempoFixtures.BASE_URL + "/api/search?")))
