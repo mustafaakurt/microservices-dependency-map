@@ -22,6 +22,16 @@ describe('readApiConfig', () => {
     });
   });
 
+  // Compose'daki arayüz imajı göreli /api/v1 ile derlenir; nginx aynı kaynaktan platforma iletir (G3).
+  it('göreli adres korunur ve istek aynı kaynaktaki yola gider', async () => {
+    const config = readApiConfig({ VITE_API_BASE_URL: '/api/v1/' });
+    expect(config).toEqual({ mode: 'real', baseUrl: '/api/v1' });
+
+    const fetchMock = vi.fn().mockImplementation(() => Promise.resolve(jsonResponse([], 200)));
+    await createApiClient(config, { fetchImpl: fetchMock }).getCriticality();
+    expect(fetchMock.mock.calls[0]?.[0]).toBe('/api/v1/criticality');
+  });
+
   it('mock yalnızca geliştirme modunda VITE_API_MODE=mock ile seçilir', () => {
     expect(readApiConfig({ DEV: true, VITE_API_MODE: 'mock' }).mode).toBe('mock');
     expect(readApiConfig({ DEV: false, VITE_API_MODE: 'mock' }).mode).toBe('real');

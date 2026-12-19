@@ -53,7 +53,7 @@ services:
     networks: [depmap]
 
   tempo:
-    image: grafana/tempo:2.8.1
+    image: grafana/tempo:2.8.2
     container_name: depmap-tempo
     command: ["-config.file=/etc/tempo/tempo.yaml"]
     volumes:

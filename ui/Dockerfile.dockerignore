@@ -1,0 +1,10 @@
+# ui/Dockerfile'a özel (BuildKit, Dockerfile'ın yanındaki <ad>.dockerignore dosyasını kullanır).
+# Context depo köküdür; yalnızca derleme için gerekenler gönderilir. Yerel .env dosyaları imaja girmez.
+*
+!docs/api-examples/
+!ui/
+ui/node_modules/
+ui/dist/
+ui/.vite/
+ui/.env
+ui/.env.*

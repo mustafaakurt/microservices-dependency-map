@@ -1,0 +1,28 @@
+# Arayüz sunumu ve API proxy'si (G3). ${PLATFORM_UPSTREAM} açılışta ortam değişkeninden doldurulur.
+server {
+    listen 80;
+    server_name _;
+    root /usr/share/nginx/html;
+
+    # Tarayıcı API'yi arayüzle aynı kaynaktan ister; CORS gerekmez.
+    location /api/ {
+        proxy_pass ${PLATFORM_UPSTREAM};
+        proxy_set_header Host $host;
+        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+        proxy_set_header X-Forwarded-Proto $scheme;
+        proxy_read_timeout 60s;
+    }
+
+    # Derleme çıktısındaki dosya adları içerik özetini taşır; uzun önbellek güvenlidir.
+    location /assets/ {
+        try_files $uri =404;
+        expires 1y;
+        add_header Cache-Control "public, immutable";
+    }
+
+    # Tek sayfalı uygulama: bilinmeyen yollar index.html'e düşer; index.html önbelleğe alınmaz ki yeni sürüm görünsün.
+    location / {
+        try_files $uri /index.html;
+        add_header Cache-Control "no-cache";
+    }
+}
