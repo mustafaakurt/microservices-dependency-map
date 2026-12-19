@@ -1,0 +1,38 @@
+1) Container sağlığı (en fazla 900 sn beklenir)
+  [OK]   depmap-neo4j: healthy
+  [OK]   depmap-platform: healthy
+  [OK]   depmap-ui: healthy
+2) İlk toplama turu
+  [OK]   tur bitti: lastRunAt=2026-12-19T15:15:41Z, süre=11733 ms
+3) Arayüz ve API (aynı kaynak)
+  [OK]   arayüz açılıyor: http://localhost:8088
+  [OK]   API arayüzün kaynağından erişiliyor: http://localhost:8088/api/v1
+4) Kaynaklar
+  [OK]   TRACE: OK
+  [OK]   STATIC: OK
+  [OK]   MANUAL: OK
+  [OK]   graphReady: true
+         "warnings":[]
+5) Etki: account
+  [OK]   kesin etki: 6
+  [OK]   risk: YUKSEK (71.1)
+6) Bellek (docker stats --no-stream)
+  depmap-account              415.1 MiB
+  depmap-channel-api          396.9 MiB
+  depmap-customer             400.8 MiB
+  depmap-fraud                410.6 MiB
+  depmap-grafana              138.7 MiB
+  depmap-kafka                453.1 MiB
+  depmap-ledger               409.5 MiB
+  depmap-load-generator        45.0 MiB
+  depmap-neo4j                627.6 MiB
+  depmap-notification         494.9 MiB
+  depmap-otel-collector        63.6 MiB
+  depmap-platform             296.8 MiB
+  depmap-tempo                112.3 MiB
+  depmap-transfer             451.8 MiB
+  depmap-ui                     9.1 MiB
+  TOPLAM                     4725.8 MiB (4.62 GiB)
+
+SONUÇ: tüm kontroller geçti
+EXIT=0 END=2026-12-19T15:15:59Z
