@@ -292,6 +292,9 @@ def main(argv: Optional[List[str]] = None) -> int:
     p.add_argument("--recovery-volume", type=float, default=70.0, help="dönüş: hacim tabanın en az yüzde kaçı")
     p.add_argument("--out", help="markdown çıktının yazılacağı dosya")
     a = p.parse_args(argv)
+    # Windows konsolu (cp1254) bazı işaretleri basamaz; çıktı her yerde UTF-8 olsun.
+    if hasattr(sys.stdout, "reconfigure"):
+        sys.stdout.reconfigure(encoding="utf-8")
 
     th = Thresholds(a.error_rise, a.volume_drop)
     tol = Tolerance(a.recovery_error, a.recovery_volume)
@@ -360,12 +363,12 @@ def main(argv: Optional[List[str]] = None) -> int:
     md.append("")
     md.append(f"Ortam eski hâline döndü mü: {'evet' if all_ok else 'HAYIR'}.")
     text = "\n".join(md) + "\n"
-    print(text)
     if a.out:
         os.makedirs(os.path.dirname(os.path.abspath(a.out)), exist_ok=True)
         with open(a.out, "w", encoding="utf-8", newline="\n") as f:
             f.write(text)
         print(f"Yazıldı: {a.out}")
+    print(text)
     return 0 if all_ok else 1
 
 
