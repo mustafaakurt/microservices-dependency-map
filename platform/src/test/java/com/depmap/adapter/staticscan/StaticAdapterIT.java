@@ -127,7 +127,7 @@ class StaticAdapterIT {
         RestClient.Builder builder = RestClient.builder().baseUrl(TempoFixtures.BASE_URL);
         MockRestServiceServer server = MockRestServiceServer.bindTo(builder).ignoreExpectOrder(true).build();
         TempoFixtures.serve(server, "load");
-        return new TraceAdapter(new TempoClient(builder.build()), Duration.ofMinutes(15), 500,
+        return new TraceAdapter(new TempoClient(builder.build()), Duration.ofMinutes(15), 500, true,
                 Clock.fixed(NOW, ZoneOffset.UTC)).collect();
     }
 

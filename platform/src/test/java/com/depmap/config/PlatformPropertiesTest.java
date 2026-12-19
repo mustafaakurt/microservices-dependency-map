@@ -26,7 +26,8 @@ class PlatformPropertiesTest {
         runner.withPropertyValues(
                         "TEMPO_URL=http://tempo.example:3200",
                         "TEMPO_LOOKBACK=1h",
-                        "TEMPO_SEARCH_LIMIT=1000",
+                        "TEMPO_SEARCH_LIMIT=2000",
+                        "TEMPO_MOST_RECENT=false",
                         "TEMPO_TIMEOUT=20s",
                         "STATIC_SCAN_ROOTS=/repos/orders,/repos/all",
                         "SERVICES_YAML_PATH=/cfg/services.yaml",
@@ -50,7 +51,8 @@ class PlatformPropertiesTest {
                     PlatformProperties p = ctx.getBean(PlatformProperties.class);
                     assertThat(p.tempo().url()).isEqualTo("http://tempo.example:3200");
                     assertThat(p.tempo().lookback()).isEqualTo(Duration.ofHours(1));
-                    assertThat(p.tempo().searchLimit()).isEqualTo(1000);
+                    assertThat(p.tempo().searchLimit()).isEqualTo(2000);
+                    assertThat(p.tempo().mostRecent()).isFalse();
                     assertThat(p.tempo().timeout()).isEqualTo(Duration.ofSeconds(20));
                     assertThat(p.staticScan().roots()).containsExactly(Path.of("/repos/orders"), Path.of("/repos/all"));
                     assertThat(p.catalog().servicesFile()).isEqualTo(Path.of("/cfg/services.yaml"));
@@ -96,11 +98,17 @@ class PlatformPropertiesTest {
     }
 
     @Test
-    void tempoSearchLimitDefaultsTo500() {
-        // Sıklık bonusu callCount >= 100 kuralına dayanır; küçük limit bonusu hiç tetiklenmez kılar.
+    void tempoSearchAsksForMostRecentTracesByDefault() {
+        // Sınır dolduğunda Tempo aksi halde pencerenin eski bir dilimini döndürür (C8 gözlemi).
+        runner.run(ctx -> assertThat(ctx.getBean(PlatformProperties.class).tempo().mostRecent()).isTrue());
+    }
+
+    @Test
+    void tempoSearchLimitDefaultsTo1000() {
+        // Varsayılan pencere kapsamı tur aralığından uzun kalsın (C9 ölçümü ve kararı).
         runner.run(ctx -> {
             PlatformProperties p = ctx.getBean(PlatformProperties.class);
-            assertThat(p.tempo().searchLimit()).isEqualTo(500);
+            assertThat(p.tempo().searchLimit()).isEqualTo(1000);
             assertThat(p.tempo().timeout()).isEqualTo(Duration.ofSeconds(10));
         });
     }

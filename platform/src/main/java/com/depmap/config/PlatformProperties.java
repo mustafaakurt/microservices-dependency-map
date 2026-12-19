@@ -75,9 +75,9 @@ public record PlatformProperties(
 
     /**
      * TraceAdapter: Tempo adresi, geriye dönük sorgu penceresi, pencerede çekilecek en fazla trace
-     * sayısı ve her HTTP isteğinin zaman aşımı.
+     * sayısı, aramanın en yeni trace'leri isteyip istemediği ve her HTTP isteğinin zaman aşımı.
      */
-    public record Tempo(String url, Duration lookback, int searchLimit, Duration timeout) {
+    public record Tempo(String url, Duration lookback, int searchLimit, boolean mostRecent, Duration timeout) {
         public Tempo {
             Objects.requireNonNull(url, "depmap.tempo.url (TEMPO_URL)");
             requirePositive(lookback, "depmap.tempo.lookback (TEMPO_LOOKBACK)");

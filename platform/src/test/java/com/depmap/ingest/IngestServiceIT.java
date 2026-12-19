@@ -224,7 +224,7 @@ class IngestServiceIT {
         RestClient.Builder builder = RestClient.builder().baseUrl(TempoFixtures.BASE_URL);
         MockRestServiceServer server = MockRestServiceServer.bindTo(builder).ignoreExpectOrder(true).build();
         TempoFixtures.serve(server, "load");
-        return new TraceAdapter(new TempoClient(builder.build()), LOOKBACK, 500, Clock.fixed(NOW, ZoneOffset.UTC));
+        return new TraceAdapter(new TempoClient(builder.build()), LOOKBACK, 500, true, Clock.fixed(NOW, ZoneOffset.UTC));
     }
 
     private static boolean relationExists(GroundTruth.Relation r) {

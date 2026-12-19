@@ -500,7 +500,7 @@ class ApiIT {
         MockRestServiceServer server = MockRestServiceServer.bindTo(builder).ignoreExpectOrder(true).build();
         TempoFixtures.serve(server, "load");
         write(new ArrayList<>(new TraceAdapter(new TempoClient(builder.build()),
-                Duration.ofMinutes(15), 500, Clock.fixed(NOW, ZoneOffset.UTC)).collect()));
+                Duration.ofMinutes(15), 500, true, Clock.fixed(NOW, ZoneOffset.UTC)).collect()));
     }
 
     private void write(List<RawRelation> records) {
