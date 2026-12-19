@@ -33,7 +33,8 @@ public final class EndpointNormalizer {
         return service + " " + method + " " + normalizePath(parts[2]);
     }
 
-    static String normalizePath(String rawPath) {
+    /** Yol değişkenlerini {@code {id}}'ye çevirir; sorgu dizgisini, çift ve sondaki eğik çizgiyi atar. */
+    public static String normalizePath(String rawPath) {
         String path = rawPath;
         int cut = indexOfAny(path, '?', '#');
         if (cut >= 0) {

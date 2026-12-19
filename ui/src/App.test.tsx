@@ -6,7 +6,7 @@ import { createMockClient } from './api/mock';
 import { examples } from './api/mock';
 import { lastCy } from './test/cytoscapeHeadless';
 import { createFakeClient } from './test/fakeClient';
-import { notificationImpact } from './test/fixtures';
+import { BALANCE_ENDPOINT, balanceEndpointImpact, notificationImpact } from './test/fixtures';
 import { renderWithProviders } from './test/render';
 
 describe('App (mock mod)', () => {
@@ -143,6 +143,56 @@ describe('App (servis seçimi ve etki boyama)', () => {
 
     panelClosed();
     expect(lastCy().nodes('.impact-changed')).toHaveLength(0);
+  });
+  describe('endpoint seviyesi (D4)', () => {
+    function endpointClient() {
+      return createFakeClient({
+        getImpact: vi.fn().mockImplementation(async (params: { endpoint?: string }) =>
+          params.endpoint === BALANCE_ENDPOINT ? balanceEndpointImpact : examples.impact),
+      });
+    }
+    const balanceButton = () =>
+      within(sidePanel()).findByRole('button', { name: /^GET \/accounts\/\{id\}\/balance/ });
+
+    it("endpoint'e tıklayınca etki endpoint parametresiyle istenir, harita 4 servisi boyar, customer boyanmaz", async () => {
+      const client = await renderAndSelect('account', endpointClient());
+      await waitFor(() => expect(lastCy().nodes('.impact-direct, .impact-indirect')).toHaveLength(6));
+
+      fireEvent.click(await balanceButton());
+
+      await waitFor(() =>
+        expect(client.getImpact).toHaveBeenCalledWith({ service: 'account', endpoint: BALANCE_ENDPOINT }));
+      await waitFor(() => expect(lastCy().nodes('.impact-direct, .impact-indirect')).toHaveLength(4));
+      expect(lastCy().getElementById('customer').hasClass('impact-none')).toBe(true);
+      expect(lastCy().getElementById('account').hasClass('impact-changed')).toBe(true);
+      expect(within(sidePanel()).getByText(`Endpoint: ${BALANCE_ENDPOINT}`)).toBeInTheDocument();
+    });
+
+    it('"Servis seviyesine dön" servis seviyesi etkiye geri döner', async () => {
+      const client = await renderAndSelect('account', endpointClient());
+      fireEvent.click(await balanceButton());
+      await waitFor(() => expect(lastCy().nodes('.impact-direct, .impact-indirect')).toHaveLength(4));
+
+      fireEvent.click(within(sidePanel()).getByRole('button', { name: 'Servis seviyesine dön' }));
+
+      await waitFor(() => expect(lastCy().nodes('.impact-direct, .impact-indirect')).toHaveLength(6));
+      expect(within(sidePanel()).queryByText(`Endpoint: ${BALANCE_ENDPOINT}`)).not.toBeInTheDocument();
+      expect(client.getImpact).toHaveBeenLastCalledWith({ service: 'account' });
+    });
+
+    it('başka servis seçilince endpoint seçimi sıfırlanır', async () => {
+      const client = await renderAndSelect('account', endpointClient());
+      fireEvent.click(await balanceButton());
+      await waitFor(() =>
+        expect(client.getImpact).toHaveBeenCalledWith({ service: 'account', endpoint: BALANCE_ENDPOINT }));
+
+      act(() => {
+        lastCy().getElementById('customer').emit('tap');
+      });
+
+      await waitFor(() => expect(client.getImpact).toHaveBeenLastCalledWith({ service: 'customer' }));
+      expect(within(sidePanel()).queryByText(/^Endpoint:/)).not.toBeInTheDocument();
+    });
   });
 });
 

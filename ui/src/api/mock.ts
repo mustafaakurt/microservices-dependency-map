@@ -2,6 +2,8 @@
 // örnekler tek yerde durur, mock ve sözleşme testleri aynı dosyayı kullanır.
 import graphExample from '../../../docs/api-examples/graph.json';
 import impactExample from '../../../docs/api-examples/impact.json';
+import impactEndpointExample from '../../../docs/api-examples/impact-endpoint.json';
+import endpointNotFoundExample from '../../../docs/api-examples/error-endpoint-not-found.json';
 import serviceDetailExample from '../../../docs/api-examples/service-detail.json';
 import criticalityExample from '../../../docs/api-examples/criticality.json';
 import ingestStatusExample from '../../../docs/api-examples/ingest-status.json';
@@ -13,6 +15,7 @@ import type { ApiClient } from './client';
 import { ApiRequestError } from './errors';
 import type {
   AnalysisConfig,
+  ApiError,
   CriticalityResponse,
   CyclesResponse,
   GraphResponse,
@@ -27,6 +30,8 @@ import type {
 export const examples = {
   graph: graphExample as GraphResponse,
   impact: impactExample as ImpactResponse,
+  impactEndpoint: impactEndpointExample as ImpactResponse,
+  endpointNotFound: endpointNotFoundExample as ApiError,
   serviceDetail: serviceDetailExample as ServiceDetail,
   criticality: criticalityExample as CriticalityResponse,
   ingestStatus: ingestStatusExample as IngestStatus,
@@ -35,7 +40,8 @@ export const examples = {
   teams: teamsExample as TeamsResponse,
   config: configExample as AnalysisConfig,
 };
-const { graph, impact, serviceDetail, criticality, cycles, teams, ingestStatus, config } = examples;
+const { graph, impact, impactEndpoint, endpointNotFound, serviceDetail, criticality, cycles, teams, ingestStatus, config } =
+  examples;
 
 function respond<T>(data: T): Promise<T> {
   // Yükleniyor durumunun arayüzde görünmesi için küçük bir gecikme.
@@ -58,7 +64,14 @@ export function createMockClient(): ApiClient {
   return {
     mode: 'mock',
     getGraph: () => respond(graph),
-    getImpact: ({ service }) => (service === impact.service ? respond(impact) : noExample(service, 'etki')),
+    getImpact: ({ service, endpoint }) => {
+      if (service !== impact.service) return noExample(service, 'etki');
+      if (!endpoint) return respond(impact);
+      // Mock modda tek endpoint örneği var; diğerleri sözleşmedeki 404 biçimiyle döner.
+      return endpoint === impactEndpoint.endpoint
+        ? respond(impactEndpoint)
+        : Promise.reject(new ApiRequestError(structuredClone(endpointNotFound)));
+    },
     getServiceDetail: (name) =>
       name === serviceDetail.name ? respond(serviceDetail) : noExample(name, 'servis detayı'),
     getConfig: () => respond(config),

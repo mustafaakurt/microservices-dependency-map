@@ -6,7 +6,6 @@ import static org.mockito.Mockito.when;
 import com.depmap.adapter.RelationMetrics;
 import com.depmap.adapter.catalog.CatalogAdapter;
 import com.depmap.graph.CallEdge;
-import com.depmap.graph.EndpointNode;
 import com.depmap.graph.GraphReader;
 import com.depmap.graph.ServiceNode;
 import com.depmap.graph.TopicLinks;
@@ -17,7 +16,8 @@ import java.util.Map;
 
 /**
  * Sahte {@link GraphReader}'ı test ortamının verisiyle doldurur: servisler {@code config/services.yaml},
- * bağımlılıklar {@code config/ground-truth.yaml}. Metrik, endpoint ve topic değerleri test verisidir.
+ * bağımlılıklar {@code config/ground-truth.yaml}, endpoint'ler {@link TestbedEndpoints}. Metrik ve topic
+ * değerleri test verisidir.
  */
 public final class GroundTruthReader {
 
@@ -51,9 +51,7 @@ public final class GroundTruthReader {
         when(reader.incomingCalls(anyString())).thenReturn(List.of());
         when(reader.incomingCalls("account")).thenReturn(List.of(
                 new RelationMetrics(100L, 0.01, 50.0), new RelationMetrics(300L, 0.05, 30.0)));
-        when(reader.endpoints(anyString())).thenReturn(List.of());
-        when(reader.endpoints("account")).thenReturn(List.of(
-                new EndpointNode("GET", "/accounts/{id}", List.of("channel-api", "transfer"))));
+        when(reader.endpoints(anyString())).thenAnswer(inv -> TestbedEndpoints.of(inv.getArgument(0)));
         when(reader.topics(anyString())).thenReturn(new TopicLinks(List.of(), List.of()));
         when(reader.topics("transfer")).thenReturn(new TopicLinks(List.of("kafka:transfer.completed"), List.of()));
     }

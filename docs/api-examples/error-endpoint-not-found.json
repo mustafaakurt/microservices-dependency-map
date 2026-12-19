@@ -1,0 +1,6 @@
+{
+  "status": 404,
+  "code": "ENDPOINT_NOT_FOUND",
+  "message": "Endpoint bulunamadi: account GET /accounts/{id}",
+  "hint": "En yakın endpoint: GET /accounts/{id}/balance"
+}

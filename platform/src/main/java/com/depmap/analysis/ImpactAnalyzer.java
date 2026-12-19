@@ -42,13 +42,43 @@ public class ImpactAnalyzer {
 
     public ImpactResult analyze(Collection<DerivedDependency> dependencies, String changed, int depth) {
         Objects.requireNonNull(dependencies, "dependencies");
+        return run(dependencies.stream().map(Link::of).toList(), changed, depth);
+    }
+
+    /**
+     * Endpoint seviyesi etki (Analiz Kuralları bölüm 3 kural 6): grafın kopyasında değişen servise gelen
+     * kenarlar çıkarılır, yerine endpoint'i çağıranlardan {@code CALLS_ENDPOINT} güveniyle kenar konur ve
+     * aynı analiz çalışır. Doğrudan etkilenenler yalnızca çağıranlardır; ilk halkanın gücü çağrı kenarının
+     * güvenidir.
+     *
+     * @param callers endpoint'i çağıran servis → {@code CALLS_ENDPOINT} güveni; boş olamaz
+     */
+    public ImpactResult analyzeEndpoint(Collection<DerivedDependency> dependencies, String changed,
+            Map<String, Integer> callers, int depth) {
+        Objects.requireNonNull(dependencies, "dependencies");
+        Objects.requireNonNull(changed, "changed");
+        Objects.requireNonNull(callers, "callers");
+        if (callers.isEmpty()) {
+            throw new IllegalArgumentException("endpoint'i çağıran servis yok: " + changed);
+        }
+        List<Link> links = new ArrayList<>();
+        dependencies.stream().filter(d -> !d.to().equals(changed)).map(Link::of).forEach(links::add);
+        callers.forEach((caller, confidence) -> {
+            if (!caller.equals(changed)) {
+                links.add(new Link(caller, changed, confidence));
+            }
+        });
+        return run(links, changed, depth);
+    }
+
+    private ImpactResult run(List<Link> links, String changed, int depth) {
         Objects.requireNonNull(changed, "changed");
         if (depth < 1) {
             throw new IllegalArgumentException("derinlik en az 1 olmalı: " + depth);
         }
-        Map<String, List<DerivedDependency>> dependents = new TreeMap<>();
+        Map<String, List<Link>> dependents = new TreeMap<>();
         Set<String> services = new HashSet<>();
-        for (DerivedDependency d : dependencies) {
+        for (Link d : links) {
             dependents.computeIfAbsent(d.to(), k -> new ArrayList<>()).add(d);
             services.add(d.from());
             services.add(d.to());
@@ -76,7 +106,7 @@ public class ImpactAnalyzer {
     }
 
     /** Ters yönde katmanlı BFS; değişen servis 0 uzaklıktadır. */
-    private static Map<String, Integer> shortestDistances(Map<String, List<DerivedDependency>> dependents,
+    private static Map<String, Integer> shortestDistances(Map<String, List<Link>> dependents,
             String changed, int depth) {
         Map<String, Integer> distances = new TreeMap<>();
         distances.put(changed, 0);
@@ -84,7 +114,7 @@ public class ImpactAnalyzer {
         for (int layer = 1; layer <= depth && !frontier.isEmpty(); layer++) {
             List<String> next = new ArrayList<>();
             for (String service : frontier) {
-                for (DerivedDependency d : dependents.getOrDefault(service, List.of())) {
+                for (Link d : dependents.getOrDefault(service, List.of())) {
                     if (!distances.containsKey(d.from())) {
                         distances.put(d.from(), layer);
                         next.add(d.from());
@@ -100,7 +130,7 @@ public class ImpactAnalyzer {
      * Her katmanda yalnızca bir önceki katmanın kayıtlarından genişler; böylece k. katmandaki yol en
      * çok k kenarlıdır. Eşit güçte kısa yol, eşit uzunlukta alfabetik küçük yol kalır.
      */
-    private static Map<String, Best> strongestPaths(Map<String, List<DerivedDependency>> dependents,
+    private static Map<String, Best> strongestPaths(Map<String, List<Link>> dependents,
             String changed, int depth) {
         Map<String, Best> best = new TreeMap<>();
         // Değişen servisin kendisi zincirde halka değildir; min() hesabında etkisiz kalsın.
@@ -109,7 +139,7 @@ public class ImpactAnalyzer {
             Map<String, Best> next = new TreeMap<>(best);
             boolean improved = false;
             for (Map.Entry<String, Best> e : best.entrySet()) {
-                for (DerivedDependency d : dependents.getOrDefault(e.getKey(), List.of())) {
+                for (Link d : dependents.getOrDefault(e.getKey(), List.of())) {
                     String service = d.from();
                     if (service.equals(changed)) {
                         continue;
@@ -136,9 +166,9 @@ public class ImpactAnalyzer {
     }
 
     /** Derinlik sınırına ulaşılan servislerden listeye girmemiş bir servise kenar varsa true. */
-    private static boolean truncated(Map<String, List<DerivedDependency>> dependents, Map<String, Integer> distances) {
+    private static boolean truncated(Map<String, List<Link>> dependents, Map<String, Integer> distances) {
         for (String service : distances.keySet()) {
-            for (DerivedDependency d : dependents.getOrDefault(service, List.of())) {
+            for (Link d : dependents.getOrDefault(service, List.of())) {
                 if (!distances.containsKey(d.from())) {
                     return true;
                 }
@@ -148,5 +178,12 @@ public class ImpactAnalyzer {
     }
 
     private record Best(int strength, List<String> path) {
+    }
+
+    /** Analizin kullandığı tek bilgi: kim kime bağımlı ve ne güvenle. */
+    private record Link(String from, String to, int confidence) {
+        static Link of(DerivedDependency d) {
+            return new Link(d.from(), d.to(), d.confidence());
+        }
     }
 }

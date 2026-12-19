@@ -8,6 +8,7 @@ import com.depmap.merge.EdgeClass;
 import java.time.ZonedDateTime;
 import java.util.ArrayList;
 import java.util.Collection;
+import java.util.Comparator;
 import java.util.EnumSet;
 import java.util.List;
 import java.util.Map;
@@ -70,8 +71,9 @@ public class GraphReader {
     private static final String ENDPOINTS = """
             MATCH (e:Endpoint)
             WHERE e.service = $name OR EXISTS { (:Service {name: $name})-[:EXPOSES]->(e) }
-            OPTIONAL MATCH (c:Service)-[:CALLS_ENDPOINT]->(e)
-            RETURN e.method AS method, e.pathTemplate AS path, collect(DISTINCT c.name) AS callers
+            OPTIONAL MATCH (c:Service)-[r:CALLS_ENDPOINT]->(e)
+            RETURN e.method AS method, e.pathTemplate AS path,
+                   collect(CASE WHEN c IS NULL THEN NULL ELSE {service: c.name, confidence: r.confidence} END) AS callers
             ORDER BY path, method
             """;
 
@@ -137,7 +139,7 @@ public class GraphReader {
     public List<EndpointNode> endpoints(String service) {
         return read(() -> client.query(ENDPOINTS).bind(service).to("name").fetch().all().stream()
                 .map(r -> new EndpointNode((String) r.get("method"), (String) r.get("path"),
-                        strings(r.get("callers")).stream().sorted().toList()))
+                        callers(r.get("callers"))))
                 .toList());
     }
 
@@ -191,6 +193,16 @@ public class GraphReader {
                 result.add((String) o);
             }
         }
+        return result;
+    }
+
+    private static List<EndpointCaller> callers(Object value) {
+        List<EndpointCaller> result = new ArrayList<>();
+        for (Object o : (Collection<?>) value) {
+            Map<?, ?> m = (Map<?, ?>) o;
+            result.add(new EndpointCaller((String) m.get("service"), ((Number) m.get("confidence")).intValue()));
+        }
+        result.sort(Comparator.comparing(EndpointCaller::service));
         return result;
     }
 

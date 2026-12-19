@@ -55,10 +55,10 @@ class GraphReaderIT {
             CREATE (e1:Endpoint {key: 's GET /items/{id}', service: 's', method: 'GET', pathTemplate: '/items/{id}'}),
                    (e2:Endpoint {key: 's POST /items', service: 's', method: 'POST', pathTemplate: '/items'}),
                    (e3:Endpoint {key: 'x GET /ext', service: 'x', method: 'GET', pathTemplate: '/ext'}),
-                   (b)-[:CALLS_ENDPOINT {callCount: 300, errorRate: 0.9, p95Ms: 999.0}]->(e1),
-                   (a)-[:CALLS_ENDPOINT {callCount: 100}]->(e1),
+                   (b)-[:CALLS_ENDPOINT {callCount: 300, errorRate: 0.9, p95Ms: 999.0, confidence: 6}]->(e1),
+                   (a)-[:CALLS_ENDPOINT {callCount: 100, confidence: 9}]->(e1),
                    (s)-[:EXPOSES]->(e2),
-                   (s)-[:CALLS_ENDPOINT {callCount: 7}]->(e3)
+                   (s)-[:CALLS_ENDPOINT {callCount: 7, confidence: 8}]->(e3)
             CREATE (a)-[:DEPENDS_ON {type: 'CALLS', confidence: 9, edgeClass: 'KESIN', sources: ['TRACE', 'STATIC'],
                                      via: []}]->(s),
                    (c)-[:DEPENDS_ON {type: 'CONSUMES', confidence: 5, edgeClass: 'POTANSIYEL', sources: ['TRACE'],
@@ -132,7 +132,7 @@ class GraphReaderIT {
     void endpointsAreExposedOrOwnedWithCallers() {
         assertThat(reader.endpoints("s")).containsExactly(
                 new EndpointNode("POST", "/items", List.of()),
-                new EndpointNode("GET", "/items/{id}", List.of("a", "b")));
+                new EndpointNode("GET", "/items/{id}", List.of(new EndpointCaller("a", 9), new EndpointCaller("b", 6))));
         assertThat(reader.endpoints("a")).isEmpty();
     }
 

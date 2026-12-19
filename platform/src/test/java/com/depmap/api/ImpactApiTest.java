@@ -191,18 +191,6 @@ class ImpactApiTest {
         JsonShape.assertSameShape(body, "error.json");
     }
 
-    @Test
-    void endpointFallsBackToServiceLevelWithWarning() throws Exception {
-        JsonNode body = MAPPER.readTree(mvc.perform(get("/api/v1/impact").param("service", "account")
-                .param("endpoint", "GET /accounts/{id}")).andExpect(status().isOk())
-                .andReturn().getResponse().getContentAsString());
-
-        assertThat(body.get("endpoint").asText()).isEqualTo("GET /accounts/{id}");
-        assertThat(body.get("granularity").asText()).isEqualTo("SERVICE");
-        assertThat(body.get("warnings")).extracting(JsonNode::asText)
-                .containsExactly("endpoint seviyesi analiz henüz yok, servis seviyesine düşüldü");
-        assertThat(body.at("/summary/certainCount").asInt()).isEqualTo(6);
-    }
 
     @Test
     void missingTierIsWarnedAndReturnedAsNull() throws Exception {

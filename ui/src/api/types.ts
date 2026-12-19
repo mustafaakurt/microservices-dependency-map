@@ -12,6 +12,7 @@ export type GraphView = 'dependencies' | 'full';
 export type ApiErrorCode =
   | 'INVALID_PARAMETER'
   | 'SERVICE_NOT_FOUND'
+  | 'ENDPOINT_NOT_FOUND'
   | 'INGEST_RUNNING'
   | 'GRAPH_NOT_READY';
 
