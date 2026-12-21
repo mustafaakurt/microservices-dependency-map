@@ -1,0 +1,18 @@
+{
+  "state": "IDLE",
+  "lastRunAt": "2026-12-21T20:10:52Z",
+  "lastRunDurationMs": 28109,
+  "windowMinutes": 15,
+  "sources": {
+    "TRACE": "OK",
+    "STATIC": "OK",
+    "MANUAL": "OK"
+  },
+  "counts": {
+    "services": 8,
+    "edges": 14,
+    "dependsOn": 12
+  },
+  "warnings": [],
+  "graphReady": true
+}

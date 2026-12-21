@@ -1,0 +1,124 @@
+{
+  "service": "notification",
+  "endpoint": null,
+  "depth": 5,
+  "granularity": "SERVICE",
+  "summary": {
+    "riskScore": 30.1,
+    "riskLevel": "DUSUK",
+    "certainCount": 3,
+    "potentialCount": 0,
+    "impactedTeams": 3,
+    "truncated": false,
+    "spofCandidate": false,
+    "inCycle": true
+  },
+  "impacted": [
+    {
+      "service": "transfer",
+      "distance": 1,
+      "strength": 8,
+      "class": "KESIN",
+      "path": [
+        "transfer",
+        "notification"
+      ],
+      "team": "Ödemeler Ekibi",
+      "domain": "Ödemeler",
+      "contact": "#odemeler-ekibi",
+      "tier": 1
+    },
+    {
+      "service": "channel-api",
+      "distance": 2,
+      "strength": 8,
+      "class": "KESIN",
+      "path": [
+        "channel-api",
+        "transfer",
+        "notification"
+      ],
+      "team": "Kanallar Ekibi",
+      "domain": "Kanallar",
+      "contact": "#kanallar-ekibi",
+      "tier": 1
+    },
+    {
+      "service": "ledger",
+      "distance": 2,
+      "strength": 8,
+      "class": "KESIN",
+      "path": [
+        "ledger",
+        "transfer",
+        "notification"
+      ],
+      "team": "Hesap Ekibi",
+      "domain": "Hesaplar",
+      "contact": "#hesap-ekibi",
+      "tier": 2
+    }
+  ],
+  "teams": [
+    {
+      "team": "Ödemeler Ekibi",
+      "contact": "#odemeler-ekibi",
+      "services": [
+        "transfer"
+      ]
+    },
+    {
+      "team": "Kanallar Ekibi",
+      "contact": "#kanallar-ekibi",
+      "services": [
+        "channel-api"
+      ]
+    },
+    {
+      "team": "Hesap Ekibi",
+      "contact": "#hesap-ekibi",
+      "services": [
+        "ledger"
+      ]
+    }
+  ],
+  "riskBreakdown": [
+    {
+      "factor": "E",
+      "name": "Etki alani",
+      "raw": 0.429,
+      "weight": 35,
+      "points": 15
+    },
+    {
+      "factor": "T",
+      "name": "Tier",
+      "raw": 0.3,
+      "weight": 25,
+      "points": 7.5
+    },
+    {
+      "factor": "F",
+      "name": "Fan-in",
+      "raw": 0.143,
+      "weight": 15,
+      "points": 2.1
+    },
+    {
+      "factor": "B",
+      "name": "Betweenness",
+      "raw": 0.364,
+      "weight": 15,
+      "points": 5.5
+    },
+    {
+      "factor": "V",
+      "name": "Cagri hacmi",
+      "raw": 0.001,
+      "weight": 10,
+      "points": 0
+    }
+  ],
+  "warnings": [],
+  "generatedAt": "2026-12-21T20:11:59Z"
+}
