@@ -1,0 +1,318 @@
+{
+  "nodes": [
+    {
+      "id": "account",
+      "type": "SERVICE",
+      "label": "account",
+      "team": "Hesap Ekibi",
+      "domain": "Hesaplar",
+      "tier": 1,
+      "external": false,
+      "riskScore": 70.3,
+      "riskLevel": "YUKSEK",
+      "inCycle": true,
+      "spofCandidate": true
+    },
+    {
+      "id": "channel-api",
+      "type": "SERVICE",
+      "label": "channel-api",
+      "team": "Kanallar Ekibi",
+      "domain": "Kanallar",
+      "tier": 1,
+      "external": false,
+      "riskScore": 25,
+      "riskLevel": "DUSUK",
+      "inCycle": false,
+      "spofCandidate": false
+    },
+    {
+      "id": "core-banking",
+      "type": "SERVICE",
+      "label": "core-banking",
+      "team": "Hesap Ekibi",
+      "domain": "Hesaplar",
+      "tier": 1,
+      "external": true,
+      "riskScore": 47.1,
+      "riskLevel": "ORTA",
+      "inCycle": false,
+      "spofCandidate": false
+    },
+    {
+      "id": "customer",
+      "type": "SERVICE",
+      "label": "customer",
+      "team": "Müşteri Ekibi",
+      "domain": "Müşteri",
+      "tier": 2,
+      "external": false,
+      "riskScore": 62.8,
+      "riskLevel": "ORTA",
+      "inCycle": true,
+      "spofCandidate": true
+    },
+    {
+      "id": "fraud",
+      "type": "SERVICE",
+      "label": "fraud",
+      "team": "Risk Ekibi",
+      "domain": "Risk",
+      "tier": 2,
+      "external": false,
+      "riskScore": 42.4,
+      "riskLevel": "ORTA",
+      "inCycle": false,
+      "spofCandidate": false
+    },
+    {
+      "id": "ledger",
+      "type": "SERVICE",
+      "label": "ledger",
+      "team": "Hesap Ekibi",
+      "domain": "Hesaplar",
+      "tier": 2,
+      "external": false,
+      "riskScore": 41.7,
+      "riskLevel": "ORTA",
+      "inCycle": true,
+      "spofCandidate": false
+    },
+    {
+      "id": "notification",
+      "type": "SERVICE",
+      "label": "notification",
+      "team": "İletişim Ekibi",
+      "domain": "İletişim",
+      "tier": 3,
+      "external": false,
+      "riskScore": 30.1,
+      "riskLevel": "DUSUK",
+      "inCycle": true,
+      "spofCandidate": false
+    },
+    {
+      "id": "transfer",
+      "type": "SERVICE",
+      "label": "transfer",
+      "team": "Ödemeler Ekibi",
+      "domain": "Ödemeler",
+      "tier": 1,
+      "external": false,
+      "riskScore": 62.5,
+      "riskLevel": "ORTA",
+      "inCycle": true,
+      "spofCandidate": false
+    }
+  ],
+  "edges": [
+    {
+      "id": "account->customer",
+      "source": "account",
+      "target": "customer",
+      "type": "CALLS",
+      "via": null,
+      "sources": [
+        "TRACE",
+        "STATIC"
+      ],
+      "confidence": 9,
+      "class": "KESIN",
+      "callCount": 580,
+      "errorRate": 0,
+      "p95Ms": 27.615113,
+      "lastSeen": "2026-12-21T20:10:44Z"
+    },
+    {
+      "id": "channel-api->account",
+      "source": "channel-api",
+      "target": "account",
+      "type": "CALLS",
+      "via": null,
+      "sources": [
+        "TRACE",
+        "STATIC"
+      ],
+      "confidence": 9,
+      "class": "KESIN",
+      "callCount": 203,
+      "errorRate": 0,
+      "p95Ms": 97.749096,
+      "lastSeen": "2026-12-21T20:10:42Z"
+    },
+    {
+      "id": "channel-api->customer",
+      "source": "channel-api",
+      "target": "customer",
+      "type": "CALLS",
+      "via": null,
+      "sources": [
+        "TRACE",
+        "STATIC"
+      ],
+      "confidence": 9,
+      "class": "KESIN",
+      "callCount": 216,
+      "errorRate": 0,
+      "p95Ms": 75.259236,
+      "lastSeen": "2026-12-21T20:10:43Z"
+    },
+    {
+      "id": "channel-api->transfer",
+      "source": "channel-api",
+      "target": "transfer",
+      "type": "CALLS",
+      "via": null,
+      "sources": [
+        "TRACE",
+        "STATIC"
+      ],
+      "confidence": 9,
+      "class": "KESIN",
+      "callCount": 379,
+      "errorRate": 0.005277044854881266,
+      "p95Ms": 333.480336,
+      "lastSeen": "2026-12-21T20:10:44Z"
+    },
+    {
+      "id": "customer->account",
+      "source": "customer",
+      "target": "account",
+      "type": "CALLS",
+      "via": null,
+      "sources": [
+        "TRACE",
+        "STATIC"
+      ],
+      "confidence": 9,
+      "class": "KESIN",
+      "callCount": 216,
+      "errorRate": 0,
+      "p95Ms": 28.035348,
+      "lastSeen": "2026-12-21T20:10:43Z"
+    },
+    {
+      "id": "fraud->customer",
+      "source": "fraud",
+      "target": "customer",
+      "type": "CALLS",
+      "via": null,
+      "sources": [
+        "TRACE",
+        "STATIC"
+      ],
+      "confidence": 9,
+      "class": "KESIN",
+      "callCount": 377,
+      "errorRate": 0,
+      "p95Ms": 20.569829,
+      "lastSeen": "2026-12-21T20:10:44Z"
+    },
+    {
+      "id": "ledger->core-banking",
+      "source": "ledger",
+      "target": "core-banking",
+      "type": "CALLS",
+      "via": null,
+      "sources": [
+        "MANUAL"
+      ],
+      "confidence": 7,
+      "class": "KESIN",
+      "callCount": null,
+      "errorRate": null,
+      "p95Ms": null,
+      "lastSeen": null
+    },
+    {
+      "id": "ledger->transfer",
+      "source": "ledger",
+      "target": "transfer",
+      "type": "CONSUMES",
+      "via": [
+        "kafka:transfer.completed"
+      ],
+      "sources": [
+        "TRACE",
+        "STATIC"
+      ],
+      "confidence": 9,
+      "class": "KESIN",
+      "callCount": null,
+      "errorRate": null,
+      "p95Ms": null,
+      "lastSeen": null
+    },
+    {
+      "id": "notification->ledger",
+      "source": "notification",
+      "target": "ledger",
+      "type": "CONSUMES",
+      "via": [
+        "kafka:ledger.posted"
+      ],
+      "sources": [
+        "TRACE",
+        "STATIC"
+      ],
+      "confidence": 9,
+      "class": "KESIN",
+      "callCount": null,
+      "errorRate": null,
+      "p95Ms": null,
+      "lastSeen": null
+    },
+    {
+      "id": "transfer->account",
+      "source": "transfer",
+      "target": "account",
+      "type": "CALLS",
+      "via": null,
+      "sources": [
+        "TRACE",
+        "STATIC"
+      ],
+      "confidence": 9,
+      "class": "KESIN",
+      "callCount": 377,
+      "errorRate": 0,
+      "p95Ms": 55.978026,
+      "lastSeen": "2026-12-21T20:10:44Z"
+    },
+    {
+      "id": "transfer->fraud",
+      "source": "transfer",
+      "target": "fraud",
+      "type": "CALLS",
+      "via": null,
+      "sources": [
+        "TRACE",
+        "STATIC"
+      ],
+      "confidence": 9,
+      "class": "KESIN",
+      "callCount": 377,
+      "errorRate": 0,
+      "p95Ms": 67.332851,
+      "lastSeen": "2026-12-21T20:10:44Z"
+    },
+    {
+      "id": "transfer->notification",
+      "source": "transfer",
+      "target": "notification",
+      "type": "CALLS",
+      "via": null,
+      "sources": [
+        "TRACE",
+        "STATIC"
+      ],
+      "confidence": 8,
+      "class": "KESIN",
+      "callCount": 1,
+      "errorRate": 0,
+      "p95Ms": 951.717491,
+      "lastSeen": "2026-12-21T20:10:42Z"
+    }
+  ],
+  "generatedAt": "2026-12-21T20:11:57Z"
+}

@@ -1,0 +1,146 @@
+{
+  "service": "account",
+  "endpoint": "GET /accounts/{id}/balance",
+  "depth": 5,
+  "granularity": "ENDPOINT",
+  "summary": {
+    "riskScore": 71.5,
+    "riskLevel": "YUKSEK",
+    "certainCount": 4,
+    "potentialCount": 0,
+    "impactedTeams": 4,
+    "truncated": false,
+    "spofCandidate": true,
+    "inCycle": true
+  },
+  "impacted": [
+    {
+      "service": "channel-api",
+      "distance": 1,
+      "strength": 9,
+      "class": "KESIN",
+      "path": [
+        "channel-api",
+        "account"
+      ],
+      "team": "Kanallar Ekibi",
+      "domain": "Kanallar",
+      "contact": "#kanallar-ekibi",
+      "tier": 1
+    },
+    {
+      "service": "transfer",
+      "distance": 1,
+      "strength": 9,
+      "class": "KESIN",
+      "path": [
+        "transfer",
+        "account"
+      ],
+      "team": "Ödemeler Ekibi",
+      "domain": "Ödemeler",
+      "contact": "#odemeler-ekibi",
+      "tier": 1
+    },
+    {
+      "service": "ledger",
+      "distance": 2,
+      "strength": 9,
+      "class": "KESIN",
+      "path": [
+        "ledger",
+        "transfer",
+        "account"
+      ],
+      "team": "Hesap Ekibi",
+      "domain": "Hesaplar",
+      "contact": "#hesap-ekibi",
+      "tier": 2
+    },
+    {
+      "service": "notification",
+      "distance": 3,
+      "strength": 9,
+      "class": "KESIN",
+      "path": [
+        "notification",
+        "ledger",
+        "transfer",
+        "account"
+      ],
+      "team": "İletişim Ekibi",
+      "domain": "İletişim",
+      "contact": "#iletisim-ekibi",
+      "tier": 3
+    }
+  ],
+  "teams": [
+    {
+      "team": "Kanallar Ekibi",
+      "contact": "#kanallar-ekibi",
+      "services": [
+        "channel-api"
+      ]
+    },
+    {
+      "team": "Ödemeler Ekibi",
+      "contact": "#odemeler-ekibi",
+      "services": [
+        "transfer"
+      ]
+    },
+    {
+      "team": "Hesap Ekibi",
+      "contact": "#hesap-ekibi",
+      "services": [
+        "ledger"
+      ]
+    },
+    {
+      "team": "İletişim Ekibi",
+      "contact": "#iletisim-ekibi",
+      "services": [
+        "notification"
+      ]
+    }
+  ],
+  "riskBreakdown": [
+    {
+      "factor": "E",
+      "name": "Etki alani",
+      "raw": 0.857,
+      "weight": 35,
+      "points": 30
+    },
+    {
+      "factor": "T",
+      "name": "Tier",
+      "raw": 1,
+      "weight": 25,
+      "points": 25
+    },
+    {
+      "factor": "F",
+      "name": "Fan-in",
+      "raw": 0.429,
+      "weight": 15,
+      "points": 6.4
+    },
+    {
+      "factor": "B",
+      "name": "Betweenness",
+      "raw": 0.214,
+      "weight": 15,
+      "points": 3.2
+    },
+    {
+      "factor": "V",
+      "name": "Cagri hacmi",
+      "raw": 0.684,
+      "weight": 10,
+      "points": 6.8
+    }
+  ],
+  "warnings": [],
+  "generatedAt": "2026-12-21T20:10:10Z"
+}

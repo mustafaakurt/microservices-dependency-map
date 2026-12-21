@@ -1,0 +1,13 @@
+{
+  "name": "depmap-testbed-e2e",
+  "private": true,
+  "version": "0.1.0",
+  "description": "Testbed'e özgü demo duman testi ve yedek ekran/yanıt yakalama (ürün koduna girmez)",
+  "scripts": {
+    "test": "playwright test --project=smoke",
+    "yedek": "playwright test --project=yedek"
+  },
+  "devDependencies": {
+    "@playwright/test": "1.66.1"
+  }
+}
