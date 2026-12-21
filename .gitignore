@@ -25,3 +25,6 @@ ui/.vite/
 
 # Python (testbed betikleri ve testleri)
 __pycache__/
+
+# Demo sunucusu Caddy erişim logu (G5)
+deploy/server/logs/
