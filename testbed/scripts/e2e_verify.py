@@ -417,6 +417,7 @@ def main(argv: Optional[List[str]] = None) -> int:
     p.add_argument("--timeout", type=float, default=600, help="bir toplama turu için en uzun bekleme (sn)")
     p.add_argument("--out", help="markdown çıktısının yazılacağı dosya (yoksa yalnızca stdout)")
     a = p.parse_args(argv)
+    sys.stderr.reconfigure(encoding="utf-8")
 
     with open(a.ground_truth, encoding="utf-8") as f:
         relations = parse_relations(f.read())
@@ -451,10 +452,12 @@ def main(argv: Optional[List[str]] = None) -> int:
 
     md = render_markdown(relations, phases, a.min_samples, warnings)
     md = md.replace("\n", f"\n\nÇalıştırma: {started} (UTC), API `{a.api}`.\n", 1)
-    print(md)
     if a.out:
         with open(a.out, "w", encoding="utf-8", newline="\n") as f:
             f.write(md)
+    # Windows'ta yönlendirilmiş stdout yerel kod sayfasıyla açılır; tablodaki → karakteri için UTF-8.
+    sys.stdout.reconfigure(encoding="utf-8")
+    print(md)
 
     ok = not warnings and all(not p[4] and all(r.status == "tam" for r in p[2].rows) and not p[2].extra_edges
                               for p in phases)
