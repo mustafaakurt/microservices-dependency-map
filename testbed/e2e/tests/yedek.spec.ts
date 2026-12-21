@@ -9,7 +9,8 @@ const IMG_DIR = resolve(__dirname, '../../../docs/demo/img');
 const JSON_DIR = resolve(__dirname, '../../../docs/demo/yanitlar');
 const phase = process.env.YEDEK_ASAMA;
 
-test.describe.configure({ mode: 'serial' });
+// Bir toplama turunun bitmesi beklenebileceği için süre duman testinden uzundur.
+test.describe.configure({ mode: 'serial', timeout: 300_000 });
 test.skip(phase !== 'once' && phase !== 'sonra', 'YEDEK_ASAMA=once veya YEDEK_ASAMA=sonra verilmeli');
 
 test.beforeAll(() => {
@@ -39,6 +40,9 @@ async function selectFromTable(page: Page, service: string) {
 }
 
 async function shot(page: Page, file: string) {
+  // Görüntü bir toplama turunun ya da yarım yüklenmiş panelin ortasına düşmesin.
+  await expect(page.getByRole('button', { name: 'Yenile' })).toBeEnabled({ timeout: 120_000 });
+  await expect(page.getByText(/yükleniyor/i)).toHaveCount(0, { timeout: 15_000 });
   // Canvas çiziminin ve panel geçişinin bittiğini bildiren bir DOM sinyali yok.
   await page.waitForTimeout(1_000);
   await page.screenshot({ path: resolve(IMG_DIR, file) });
