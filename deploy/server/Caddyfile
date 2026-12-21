@@ -1,0 +1,46 @@
+# Demo sunucusu (G5): tek giriş noktası. Ayrıntı ve güvenlik sınırları: docs/notes/G5.md.
+# DEMO_DOMAIN gerçek bir alan adı veya <ip-tireli>.sslip.io ise Caddy Let's Encrypt sertifikası alır;
+# localhost ise kendi iç CA'sıyla sertifika üretir (yalnızca yerel deneme).
+{
+	# Yönetim API'si (2019) kapalı: yapılandırma yalnızca bu dosyadan gelir, çalışırken değiştirilemez.
+	admin off
+}
+
+(security_headers) {
+	header {
+		Strict-Transport-Security "max-age=31536000"
+		X-Content-Type-Options nosniff
+		X-Frame-Options DENY
+		Referrer-Policy no-referrer
+		-Server
+	}
+}
+
+{$DEMO_DOMAIN} {
+	# JSON erişim logu; fail2ban (G6) status 401 ve request.remote_ip alanlarını okur. Boyutla sınırlı.
+	log {
+		output file /var/log/caddy/access.log {
+			roll_size 10MiB
+			roll_keep 5
+		}
+		format json
+	}
+
+	encode gzip
+
+	import security_headers
+	# basic_auth'un 401'i (ve diğer hatalar) hata yolundan yazılır; başlıklar orada ayrıca uygulanır.
+	handle_errors {
+		import security_headers
+	}
+
+	# Yol eşleyicisi yok: arayüz ve /api/v1 dahil bütün istekler parola ister.
+	basic_auth {
+		{$DEMO_USER} {$DEMO_PASSWORD_HASH}
+	}
+
+	reverse_proxy ui:80 {
+		# Parola başlığı arka uçlara (nginx, platform) taşınmaz.
+		header_up -Authorization
+	}
+}

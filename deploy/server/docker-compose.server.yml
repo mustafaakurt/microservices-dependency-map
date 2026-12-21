@@ -1,0 +1,88 @@
+# Demo sunucusu (G5): kök compose'un üzerine eklenir. Dışarıya yalnızca Caddy açılır (80, 443); arayüz ve
+# API parola korumalıdır (basic auth). Diğer bütün servislerin host port yayınları kaldırılır.
+#   scripts/setup-env.sh && scripts/setup-demo-auth.sh     # bir kez; .env'e DEMO_DOMAIN'i elle yazın
+#   docker compose -f docker-compose.yml -f deploy/server/docker-compose.server.yml up -d --build
+# Gerekli: Docker Compose >= 2.24.6. Daha eskisi include ile gelen servislerin (testbed) bu dosyada
+# değiştirilmesini reddeder ("conflicts with imported resource"); ayrıntı docs/notes/G5.md.
+# Göreli yollar ilk dosyanın klasörüne (depo kökü) göre çözülür.
+
+services:
+  caddy:
+    image: caddy:2.11.9-alpine
+    container_name: depmap-caddy
+    environment:
+      DEMO_DOMAIN: ${DEMO_DOMAIN:?DEMO_DOMAIN gerekli (alan adi veya <ip-tireli>.sslip.io)}
+      DEMO_USER: ${DEMO_USER:?DEMO_USER gerekli; scripts/setup-demo-auth.sh}
+      DEMO_PASSWORD_HASH: ${DEMO_PASSWORD_HASH:?DEMO_PASSWORD_HASH gerekli; scripts/setup-demo-auth.sh}
+    ports:
+      - "80:80"
+      - "443:443"
+    volumes:
+      - ./deploy/server/Caddyfile:/etc/caddy/Caddyfile:ro
+      # Erişim logu host'ta: fail2ban (G6) 401 yanıtlarını buradan okur.
+      - ./deploy/server/logs:/var/log/caddy
+      # Sertifikalar ve ACME hesabı; silinirse her açılışta yeniden sertifika istenir (Let's Encrypt sınırı).
+      - caddy-data:/data
+      - caddy-config:/config
+    depends_on:
+      ui:
+        condition: service_healthy
+    restart: unless-stopped
+    networks: [depmap]
+
+  # --- Host port yayınları kaldırılır; servisler yalnızca depmap ağında birbirine erişir ---
+  neo4j:
+    ports: !reset []
+    restart: unless-stopped
+  platform:
+    ports: !reset []
+    restart: unless-stopped
+  ui:
+    ports: !reset []
+    restart: unless-stopped
+  kafka:
+    ports: !reset []
+    restart: unless-stopped
+  tempo:
+    ports: !reset []
+    restart: unless-stopped
+  otel-collector:
+    ports: !reset []
+    restart: unless-stopped
+  grafana:
+    ports: !reset []
+    restart: unless-stopped
+  channel-api:
+    ports: !reset []
+    restart: unless-stopped
+  customer:
+    ports: !reset []
+    restart: unless-stopped
+  account:
+    ports: !reset []
+    restart: unless-stopped
+  transfer:
+    ports: !reset []
+    restart: unless-stopped
+  fraud:
+    ports: !reset []
+    restart: unless-stopped
+  ledger:
+    ports: !reset []
+    restart: unless-stopped
+  notification:
+    ports: !reset []
+    restart: unless-stopped
+  # Varsayılan olarak kalkmaz (profile: example); kaldırılırsa da port açmasın.
+  example-service:
+    ports: !reset []
+    restart: unless-stopped
+  # Kök compose'da "no" (ayar hatasında döngüye girmesin). Sunucuda reboot sonrası trafik olmazsa harita
+  # güncellenmez ve demo yarım kalır; bu yüzden burada yeniden başlar.
+  load-generator:
+    restart: unless-stopped
+  # kafka-init bilerek yok: tek seferlik iş; unless-stopped çıkış kodundan bağımsız sürekli yeniden çalıştırırdı.
+
+volumes:
+  caddy-data:
+  caddy-config:
